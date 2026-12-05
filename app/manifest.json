@@ -1,0 +1,46 @@
+{
+  "name": "Turbo Fury 3D — Corrida & Apocalipse",
+  "short_name": "Turbo Fury 3D",
+  "description": "Super App 3D Multiplataforma: Carros, Motos, Triciclos, GP 3D, Cachoeiras, Cascalho, Neve e Corrida Mortal estilo Mad Max!",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090e1c",
+  "theme_color": "#0b1224",
+  "categories": ["games", "racing"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "GP Interlagos 3D",
+      "short_name": "Interlagos 3D",
+      "url": "./modes/interlagos.html?autoplay=1",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Modo Arcade 3 Pistas",
+      "short_name": "Arcade 3D",
+      "url": "./modes/arcade.html",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Interlagos Clássico (Fotos)",
+      "short_name": "Clássico",
+      "url": "./modes/classic.html",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

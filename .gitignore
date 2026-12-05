@@ -1,0 +1,21 @@
+# Python / Cache
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Android Build Intermediates & Private Signing Keystore
+android_apk/build/
+android_apk/*.keystore
+android_apk/assets/www/
+android_apk/res/mipmap-*/
+
+# Legacy intermediate APK & signature sidecars (replaced by Turbo_Fury_3D.apk)
+Interlagos_RaceMaster_3D.apk
+*.idsig
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

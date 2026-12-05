@@ -1,0 +1,10 @@
+{
+  "name": "interlagos-racemaster-3d-app",
+  "version": "1.0.0",
+  "description": "Super App Multiplataforma 3D — Arcade 3 Pistas + GP Interlagos 3D (Chuva & Drone 360°) + Interlagos Clássico (Fotos Reais)",
+  "scripts": {
+    "start": "python serve_app.py",
+    "android:init": "npx @capacitor/cli add android",
+    "android:sync": "npx @capacitor/cli sync android"
+  }
+}

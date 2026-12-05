@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1224" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Turbo Fury 3D" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>Turbo Fury 3D — Corrida & Apocalipse</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; min-height: 100%; overflow-x: hidden; overflow-y: auto;
+      background: #080d1a; color: #f8fafc;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-overflow-scrolling: touch;
+    }
+    #showroom-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; z-index: 1; }
+
+    .app-ui {
+      position: relative; z-index: 10; pointer-events: none;
+      min-height: 100dvh; min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+    .glass {
+      background: rgba(10, 16, 32, 0.78);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+    }
+
+    /* Barra superior */
+    .top-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255,212,59,0.5); }
+    .brand h1 { font-size: clamp(14px, 2.2vw, 20px); font-weight: 900; letter-spacing: 0.4px; line-height: 1.1; }
+    .brand small { display: block; font-size: 11px; color: #7dd3fc; font-weight: 600; }
+
+    .stats-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill {
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .pill.gold { color: #ffd43b; border-color: rgba(255,212,59,0.35); }
+    .pill.cyan { color: #7dd3fc; border-color: rgba(56,189,248,0.35); }
+    .btn-top {
+      cursor: pointer; border: 1px solid rgba(255,255,255,0.2); border-radius: 999px;
+      padding: 6px 12px; font-size: 12px; font-weight: 800; color: #fff;
+      background: rgba(255,255,255,0.1); transition: transform .12s, background .12s;
+    }
+    .btn-top:hover { background: rgba(255,255,255,0.2); }
+    .btn-top:active { transform: scale(0.96); }
+    .btn-install {
+      background: linear-gradient(135deg, #16a34a, #059669); border-color: rgba(255,255,255,0.3);
+      box-shadow: 0 4px 14px rgba(16,185,129,0.4);
+    }
+
+    /* Dica central flutuante do carro 3D */
+    .center-hint {
+      align-self: center; text-align: center; pointer-events: none;
+      margin: auto 0 6px; padding-top: clamp(90px, 24vh, 210px);
+    }
+    .car-title-badge {
+      display: inline-block; padding: 6px 16px; border-radius: 999px;
+      background: rgba(10, 16, 32, 0.72); border: 1px solid rgba(255,212,59,0.45);
+      backdrop-filter: blur(8px);
+    }
+    .car-title-badge strong { color: #ffd43b; font-size: clamp(14px, 2.2vw, 18px); }
+    .car-title-badge span { color: #cbd5e1; font-size: 12px; margin-left: 8px; }
+    .car-mini-stats {
+      margin-top: 6px; display: inline-flex; gap: 12px; padding: 5px 14px; border-radius: 999px;
+      background: rgba(10, 16, 32, 0.65); font-size: 11px; color: #94a3b8; font-weight: 700;
+    }
+    .car-mini-stats b { color: #f8fafc; }
+
+    /* Dock inferior: Garagem + 5 Modos de Jogo (rolável no celular em pé e deitado!) */
+    .bottom-dock {
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+      max-width: 1180px; width: 100%; align-self: center; touch-action: pan-y;
+    }
+    .garage-strip {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; touch-action: pan-x;
+      scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent;
+    }
+    .car-chip {
+      flex: 0 0 auto; width: 132px; padding: 7px 9px; border-radius: 12px; cursor: pointer;
+      background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.12);
+      color: #e2e8f0; text-align: left; display: flex; align-items: center; gap: 8px;
+      transition: transform .12s, border-color .15s, background .15s;
+    }
+    .car-chip:hover { background: rgba(255,255,255,0.12); }
+    .car-chip.active {
+      border-color: #ffd43b; background: rgba(255, 212, 59, 0.16);
+      box-shadow: 0 0 14px rgba(255,212,59,0.22);
+    }
+    .car-chip img {
+      width: 38px; height: 28px; object-fit: contain; border-radius: 6px;
+      background: rgba(0,0,0,0.35); flex-shrink: 0;
+    }
+    .car-chip .cn { font-size: 11px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .car-chip .cs { font-size: 10px; color: #94a3b8; font-weight: 600; }
+
+    .pilot-box {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 999px;
+      background: rgba(255,255,255,0.09); border: 1.5px solid rgba(255, 212, 59, 0.45);
+    }
+    .pilot-box input {
+      background: transparent; border: none; outline: none; color: #ffd43b;
+      font: 900 12px/1 'Segoe UI', system-ui, sans-serif; width: 92px;
+      text-transform: uppercase; user-select: text; -webkit-user-select: text;
+    }
+    .pilot-box input::placeholder { color: rgba(255,212,59,0.5); }
+
+    .modes-grid {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+    }
+    .mode-card {
+      position: relative; cursor: pointer; border-radius: 14px; padding: 10px 11px;
+      border: 1.5px solid rgba(255,255,255,0.16); color: #fff; text-align: left;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+      transition: transform .14s, box-shadow .14s, border-color .14s;
+      overflow: hidden;
+    }
+    .mode-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.45); }
+    .mode-card:active { transform: scale(0.98); }
+    .mode-card.m-mad {
+      background: linear-gradient(135deg, rgba(185,28,28,0.92), rgba(234,88,12,0.92));
+      border-color: rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 18px rgba(234, 88, 12, 0.35);
+    }
+    .mode-card.m-gp { background: linear-gradient(135deg, rgba(22,163,74,0.88), rgba(14,116,144,0.88)); }
+    .mode-card.m-arc { background: linear-gradient(135deg, rgba(234,88,12,0.88), rgba(190,24,93,0.88)); }
+    .mode-card.m-cls { background: linear-gradient(135deg, rgba(79,70,229,0.88), rgba(126,34,206,0.88)); }
+    .mode-card.m-drn { background: linear-gradient(135deg, rgba(2,132,199,0.88), rgba(30,64,175,0.88)); }
+
+    .mode-badge {
+      display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: 0.5px;
+      padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,0.32); align-self: flex-start;
+    }
+    .mode-title { font-size: clamp(13px, 1.5vw, 15px); font-weight: 900; margin-top: 2px; }
+    .mode-desc { font-size: 11px; color: rgba(255,255,255,0.88); line-height: 1.25; }
+
+    /* Modal de dica de instalação (iOS / Manual) */
+    #install-modal {
+      position: fixed; inset: 0; z-index: 40; display: none;
+      align-items: center; justify-content: center; padding: 16px;
+      background: rgba(4, 8, 18, 0.78); backdrop-filter: blur(8px);
+    }
+    #install-modal.show { display: flex; }
+    .modal-box { max-width: 440px; width: 100%; padding: 20px; text-align: left; }
+    .modal-box h2 { font-size: 18px; color: #ffd43b; margin-bottom: 10px; }
+    .modal-box p, .modal-box li { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+    .modal-box ul { margin: 8px 0 14px 18px; }
+    .modal-close {
+      width: 100%; padding: 10px; border-radius: 10px; border: none; cursor: pointer;
+      background: #16a34a; color: #fff; font-weight: 800; font-size: 14px;
+    }
+
+    @media (max-width: 960px) {
+      .modes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .mode-card.m-mad { grid-column: 1 / -1; }
+      .mode-card { padding: 8px 10px; }
+      .mode-desc { font-size: 10px; }
+      .car-chip { width: 118px; padding: 6px 7px; }
+      .top-bar { padding: 7px 9px; gap: 6px; }
+      .brand small { display: none; }
+    }
+    @media (max-height: 540px) {
+      /* Celular deitado (paisagem): barra superior compacta + página inteira rolável suavemente! */
+      .app-ui { gap: 8px; padding-bottom: 24px; }
+      .top-bar { padding: 6px 8px; gap: 5px; }
+      .brand img { width: 28px; height: 28px; }
+      .brand h1 { font-size: 13px; }
+      .pill, .btn-top, .pilot-box { padding: 4px 7px; font-size: 10px; }
+      .pilot-box input { width: 70px; font-size: 11px; }
+      .center-hint { padding-top: 96px; margin: 0; }
+      .bottom-dock { padding: 9px 10px; gap: 8px; }
+      .modes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+      .mode-card.m-mad { grid-column: span 2; }
+      .mode-title { font-size: 13px; }
+      .mode-desc { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="showroom-canvas"></canvas>
+
+  <div class="app-ui">
+    <!-- BARRA SUPERIOR -->
+    <header class="glass top-bar">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="Logo" />
+        <div>
+          <h1>🔥 TURBO FURY 3D</h1>
+          <small>Carros, Motos, Triciclos • Corrida Mortal & Biomas 3D</small>
+        </div>
+      </div>
+      <div class="stats-row">
+        <label class="pilot-box" title="Nome do Competidor">
+          <span>👤</span>
+          <input id="input-pilot" type="text" maxlength="14" placeholder="SEU NOME" value="PILOTO" />
+        </label>
+        <span class="pill cyan" id="ui-level" title="Sobe a cada pódio!">⭐ NV.1</span>
+        <span class="pill gold" id="ui-coins">🪙 1.500</span>
+        <span class="pill cyan" id="ui-best" style="display:none">⏱️ --:--.---</span>
+        <button class="btn-top" id="btn-diff" title="Nível de Dificuldade">🟡 MÉDIO</button>
+        <button class="btn-top" id="btn-biome" title="Paisagem / Pista">🎲 ALEATÓRIA</button>
+        <button class="btn-top" id="btn-weather" title="Alternar clima">🌧️ CHUVA</button>
+        <button class="btn-top" id="btn-laps" title="Voltas da corrida">🏁 3 VOLTAS</button>
+        <button class="btn-top" id="btn-fs" title="Tela Cheia">⛶</button>
+        <button class="btn-top btn-install" id="btn-install">📲 App</button>
+      </div>
+    </header>
+
+    <!-- INFO DO CARRO NO CENTRO (ARRASTE PARA GIRAR 3D) -->
+    <div class="center-hint">
+      <div class="car-title-badge">
+        <strong id="car-name">AMG Hyper One</strong>
+        <span id="car-desc">Hipercarro F1 Vermelho</span>
+      </div>
+      <div class="car-mini-stats" id="car-stats">
+        <span>VEL: <b>342 km/h</b></span>
+        <span>ADERÊNCIA: <b>112%</b></span>
+        <span>FREIO: <b>114%</b></span>
+        <span>↔ Arraste p/ girar 360°</span>
+      </div>
+    </div>
+
+    <!-- DOCK INFERIOR: GARAGEM COMPARTILHADA + 4 MODOS -->
+    <section class="glass bottom-dock">
+      <div class="garage-strip" id="garage-strip"></div>
+
+      <div class="modes-grid">
+        <button class="mode-card m-mad" id="go-madmax">
+          <span class="mode-badge">🔥 NOVO • ESTILO MAD MAX</span>
+          <div class="mode-title">☠️ Corrida Mortal</div>
+          <div class="mode-desc">Carros, motos e triciclos blindados com espinhos, metralhadoras, mísseis e explosões!</div>
+        </button>
+
+        <button class="mode-card m-gp" id="go-interlagos">
+          <span class="mode-badge">3D GPU + BIOMAS</span>
+          <div class="mode-title">🏆 GP 3D + Rampas</div>
+          <div class="mode-desc">Interlagos, Cachoeiras, Cascalho & Neve, caixas turbo ⚡, motos e pódio 3D!</div>
+        </button>
+
+        <button class="mode-card m-arc" id="go-arcade">
+          <span class="mode-badge">6 CENÁRIOS + SALTO</span>
+          <div class="mode-title">⚡ Arcade Fury</div>
+          <div class="mode-desc">Neon, Cânion, Ilhas, Cachoeiras, Cascalho & Neve com obstáculos e nitro!</div>
+        </button>
+
+        <button class="mode-card m-cls" id="go-classic">
+          <span class="mode-badge">🇲🇨 MÔNACO • FOTOS REAIS</span>
+          <div class="mode-title">🏙️ Circuito Mônaco</div>
+          <div class="mode-desc">Ruas de Monte Carlo, Túnel de Mônaco, carros das fotos, motos, triciclo e pódio!</div>
+        </button>
+
+        <button class="mode-card m-drn" id="go-drone">
+          <span class="mode-badge">CÂMERA DRONE 360°</span>
+          <div class="mode-title">🎥 Drone Livre</div>
+          <div class="mode-desc">Pista aleatória sem limite de voltas direto na câmera Drone 360°.</div>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL DE INSTALAÇÃO MULTIPLATAFORMA -->
+  <div id="install-modal">
+    <div class="glass modal-box">
+      <h2>📲 Instalar como App no Celular ou PC</h2>
+      <p>Este jogo é um <b>App PWA 100% Offline</b>:</p>
+      <ul>
+        <li><b>Android (Chrome / Edge):</b> Toque no menu <b>⋮</b> e escolha <b>"Adicionar à tela inicial"</b> ou <b>"Instalar aplicativo"</b>.</li>
+        <li><b>iPhone / iPad (Safari):</b> Toque em <b>Compartilhar (⬆️)</b> → <b>"Adicionar à Tela de Início"</b>.</li>
+        <li><b>Windows PC (Edge / Chrome):</b> Execute <code>iniciar_app.bat</code> ou clique no ícone <b>Instalar App</b> na barra de endereços.</li>
+      </ul>
+      <button class="modal-close" id="btn-close-modal">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="./vendor/three.min.js"></script>
+  <script src="./shared_profile.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    ApexApp.registerSW('./sw.js');
+    let profile = ApexApp.load();
+    let deferredPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const b = document.getElementById('btn-install');
+      b.textContent = '📲 Instalar App Agora';
+    });
+
+    document.getElementById('btn-install').onclick = async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      } else {
+        document.getElementById('install-modal').classList.add('show');
+      }
+    };
+    document.getElementById('btn-close-modal').onclick = () => {
+      document.getElementById('install-modal').classList.remove('show');
+    };
+
+    document.getElementById('btn-fs').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    };
+
+    const pilotInput = document.getElementById('input-pilot');
+    pilotInput.value = profile.playerName || 'PILOTO';
+    pilotInput.addEventListener('input', () => {
+      profile = ApexApp.update({ playerName: ApexApp.sanitizeName(pilotInput.value) });
+    });
+    pilotInput.addEventListener('blur', () => {
+      pilotInput.value = ApexApp.sanitizeName(pilotInput.value);
+      profile = ApexApp.update({ playerName: pilotInput.value });
+    });
+
+    function refreshTopBar() {
+      profile = ApexApp.load();
+      document.getElementById('ui-level').textContent = `⭐ NV.${profile.careerLevel || 1}`;
+      document.getElementById('ui-coins').textContent = `🪙 ${profile.coins.toLocaleString('pt-BR')}`;
+      const best = profile.records.interlagosBestLap ?? profile.records.classicBestLap;
+      document.getElementById('ui-best').textContent = `⏱️ ${ApexApp.fmtTime(best)}`;
+      const dObj = ApexApp.DIFFICULTIES[profile.difficulty] || ApexApp.DIFFICULTIES.MEDIO;
+      document.getElementById('btn-diff').textContent = dObj.label;
+      const bObj = ApexApp.BIOMES.find(b => b.key === profile.biome) || ApexApp.BIOMES[0];
+      document.getElementById('btn-biome').textContent = bObj.label;
+      const wMap = { CHUVA: '🌧️ CHUVA', DINAMICO: '⛅ DINÂMICO', SECO: '☀️ SECO' };
+      document.getElementById('btn-weather').textContent = wMap[profile.weather] || '🌧️ CHUVA';
+      document.getElementById('btn-laps').textContent = profile.laps > 0 ? `🏁 ${profile.laps} VOLTAS` : '🏁 LIVRE';
+    }
+
+    document.getElementById('btn-diff').onclick = () => {
+      const ord = ['FACIL', 'MEDIO', 'DIFICIL', 'EXTREMO'];
+      const next = ord[(ord.indexOf(profile.difficulty) + 1) % ord.length];
+      profile = ApexApp.update({ difficulty: next });
+      refreshTopBar();
+    };
+    document.getElementById('btn-biome').onclick = () => {
+      const ord = ApexApp.BIOMES.map(b => b.key);
+      const next = ord[(ord.indexOf(profile.biome) + 1) % ord.length];
+      profile = ApexApp.update({ biome: next });
+      refreshTopBar();
+    };
+    document.getElementById('btn-weather').onclick = () => {
+      const ord = ['CHUVA', 'DINAMICO', 'SECO'];
+      const next = ord[(ord.indexOf(profile.weather) + 1) % 3];
+      profile = ApexApp.update({ weather: next });
+      refreshTopBar();
+    };
+    document.getElementById('btn-laps').onclick = () => {
+      const next = profile.laps === 3 ? 5 : (profile.laps === 5 ? 0 : 3);
+      profile = ApexApp.update({ laps: next });
+      refreshTopBar();
+    };
+
+    // Navegação unificada para os 5 modos (enviando nome do piloto, veículo, nível, clima, dificuldade, bioma e voltas!)
+    document.getElementById('go-madmax').onclick = () => {
+      ApexApp.save(profile);
+      location.href = `./modes/madmax.html?car=${profile.carId}&diff=${profile.difficulty}`;
+    };
+    document.getElementById('go-interlagos').onclick = () => {
+      ApexApp.save(profile);
+      location.href = `./modes/interlagos.html?autoplay=1&car=${profile.carId}&weather=${profile.weather}&laps=${profile.laps}&diff=${profile.difficulty}&biome=${profile.biome}`;
+    };
+    document.getElementById('go-arcade').onclick = () => {
+      ApexApp.syncToArcadeSave();
+      location.href = `./modes/arcade.html?from=hub&diff=${profile.difficulty}&biome=${profile.biome}`;
+    };
+    document.getElementById('go-classic').onclick = () => {
+      ApexApp.save(profile);
+      location.href = `./modes/classic.html?car=${profile.carId}&weather=${profile.weather}&laps=${profile.laps}&diff=${profile.difficulty}&biome=${profile.biome}`;
+    };
+    document.getElementById('go-drone').onclick = () => {
+      ApexApp.save(profile);
+      location.href = `./modes/interlagos.html?autoplay=1&car=${profile.carId}&weather=${profile.weather}&laps=0&cam=2&diff=${profile.difficulty}&biome=ALEATORIA`;
+    };
+
+    /* ================= SHOWROOM 3D INTERATIVO (THREE.JS LOCAL OFFLINE) ================= */
+    const canvas = document.getElementById('showroom-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090f1e);
+    scene.fog = new THREE.Fog(0x090f1e, 14, 48);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.2, 120);
+    scene.add(new THREE.AmbientLight(0xcbe0ff, 0.55));
+    scene.add(new THREE.HemisphereLight(0x88ccff, 0x101828, 0.65));
+
+    const keyLight = new THREE.DirectionalLight(0xfff4e0, 1.35);
+    keyLight.position.set(8, 12, 9);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x38bdf8, 1.4, 24);
+    rimLight.position.set(-7, 4, -6);
+    scene.add(rimLight);
+
+    const warmRim = new THREE.PointLight(0xffd43b, 0.9, 20);
+    warmRim.position.set(7, 3, -5);
+    scene.add(warmRim);
+
+    // Piso espelhado de garagem + plataforma giratória neon
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(36, 48),
+      new THREE.MeshStandardMaterial({ color: 0x0e1628, roughness: 0.22, metalness: 0.55 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const podium = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.3, 3.6, 0.22, 48),
+      new THREE.MeshStandardMaterial({ color: 0x151e34, roughness: 0.3, metalness: 0.65 })
+    );
+    podium.position.y = 0.11;
+    scene.add(podium);
+
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(3.34, 0.045, 10, 64),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.22;
+    scene.add(ring);
+
+    // Texturas procedurais dos wraps
+    function makeWrap(type) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      if (type === 'nebula') {
+        const bg = g.createLinearGradient(0, 0, 256, 256);
+        bg.addColorStop(0, '#18052c'); bg.addColorStop(0.5, '#7c18d4'); bg.addColorStop(1, '#e822ba');
+        g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
+        g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 3;
+        for (let i = -40; i < 300; i += 26) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 58, 256); g.stroke(); }
+      } else if (type === 'senna') {
+        g.fillStyle = '#1b1e26'; g.fillRect(0, 0, 256, 256);
+        g.fillStyle = '#d2dbe6';
+        for (let i = -120; i < 360; i += 28) {
+          g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 11, 0); g.lineTo(i + 86, 256); g.lineTo(i + 74, 256); g.closePath(); g.fill();
+        }
+        g.fillStyle = 'rgba(18,20,26,0.72)'; g.fillRect(92, 0, 72, 256);
+      } else if (type === 'divo') {
+        const bg = g.createLinearGradient(0, 0, 0, 256);
+        bg.addColorStop(0, '#e2e8f0'); bg.addColorStop(0.64, '#c2ccd9'); bg.addColorStop(0.80, '#8b24f0'); bg.addColorStop(1, '#5810b5');
+        g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
+        g.fillStyle = '#9d4edd'; g.fillRect(122, 0, 12, 256);
+      } else {
+        g.fillStyle = '#14171f'; g.fillRect(0, 0, 256, 256);
+        g.fillStyle = '#00f5d4'; g.fillRect(108, 0, 13, 256);
+        g.fillStyle = '#38ef7d'; g.fillRect(135, 0, 13, 256);
+        g.fillStyle = '#a855f7'; g.fillRect(0, 168, 256, 10);
+      }
+      const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      return t;
+    }
+
+    function extrudeShell(pts, w, b) {
+      const s = new THREE.Shape();
+      s.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+      s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, { depth: w - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b * 0.85, bevelSegments: 2 });
+      geo.translate(0, 0, -(w - b * 2) * 0.5);
+      geo.rotateY(Math.PI / 2);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const wraps = { nebula: makeWrap('nebula'), senna: makeWrap('senna'), divo: makeWrap('divo'), nevera: makeWrap('nevera') };
+    const shells = {
+      hyper_one: extrudeShell([[-2.20,0.26],[-2.16,0.84],[-1.30,1.00],[-0.35,1.18],[0.55,1.14],[1.32,0.78],[2.20,0.58],[2.24,0.32],[2.12,0.25]], 2.04, 0.10),
+      nebula:    extrudeShell([[-2.22,0.26],[-2.18,0.90],[-1.16,1.06],[-0.20,1.14],[0.86,0.90],[2.26,0.46],[2.24,0.26]], 2.06, 0.08),
+      senna:     extrudeShell([[-2.24,0.25],[-2.18,0.82],[-1.22,0.96],[-0.28,1.16],[0.56,1.12],[1.38,0.70],[2.26,0.50],[2.24,0.25]], 2.06, 0.09),
+      divo:      extrudeShell([[-2.20,0.26],[-2.16,0.90],[-1.18,1.10],[-0.10,1.20],[0.72,1.10],[1.36,0.78],[2.20,0.62],[2.24,0.32],[2.12,0.26]], 2.08, 0.11),
+      nevera:    extrudeShell([[-2.18,0.26],[-2.14,0.88],[-1.14,1.10],[-0.14,1.18],[0.70,1.08],[1.38,0.74],[2.20,0.52],[2.18,0.26]], 2.04, 0.10),
+      wrx:       extrudeShell([[-2.10,0.32],[-2.12,0.90],[-1.50,0.94],[-1.04,1.36],[0.42,1.36],[1.04,0.92],[2.00,0.82],[2.14,0.50],[2.08,0.30]], 1.88, 0.08),
+      roadster:  extrudeShell([[-2.10,0.28],[-2.12,0.82],[-1.24,0.86],[-0.94,0.70],[0.54,0.70],[0.82,0.86],[1.98,0.74],[2.18,0.42],[2.08,0.26]], 1.94, 0.10),
+      defender:  extrudeShell([[-1.96,0.50],[-1.96,1.86],[0.52,1.86],[0.78,1.22],[1.96,1.16],[2.00,0.50]], 1.90, 0.06)
+    };
+    const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.34, 16); wheelGeo.rotateZ(Math.PI / 2);
+    const offWheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.40, 16); offWheelGeo.rotateZ(Math.PI / 2);
+    const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.36, 12); rimGeo.rotateZ(Math.PI / 2);
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x14171e, roughness: 0.82 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x0b172b, metalness: 0.92, roughness: 0.08 });
+    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x171a22, roughness: 0.42, metalness: 0.3 });
+    const purpleMat = new THREE.MeshStandardMaterial({ color: 0x9b2eff, roughness: 0.25, metalness: 0.55 });
+
+    let currentCarMesh = null;
+    function buildShowroomCar(carId) {
+      if (currentCarMesh) scene.remove(currentCarMesh);
+      const c = ApexApp.CARS[carId] || ApexApp.CARS[0];
+      const key = c.key, isOff = key === 'defender';
+      const g = new THREE.Group();
+      const hasW = !!wraps[key];
+      const bodyMat = new THREE.MeshStandardMaterial({ map: hasW ? wraps[key] : null, color: hasW ? 0xffffff : c.hex, metalness: 0.62, roughness: 0.22 });
+      const metalMat = new THREE.MeshStandardMaterial({ color: 0xb0bac8, metalness: 0.85, roughness: 0.22 });
+      const rustMat = new THREE.MeshStandardMaterial({ color: 0x7c3f1d, metalness: 0.55, roughness: 0.65 });
+
+      if (c.kind === 'moto') {
+        // MOTO 3D REALISTA (2 rodas, garfo dianteiro, carenagem, guidão, escapamento + piloto!)
+        const isCross = key === 'moto_cross';
+        const mwGeo = new THREE.CylinderGeometry(0.42, 0.42, isCross ? 0.26 : 0.30, 16); mwGeo.rotateZ(Math.PI / 2);
+        const mrGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.32, 12); mrGeo.rotateZ(Math.PI / 2);
+        [-1.15, 1.15].forEach(wz => {
+          const w = new THREE.Mesh(mwGeo, tireMat); w.add(new THREE.Mesh(mrGeo, metalMat));
+          w.position.set(0, 0.42, wz); g.add(w);
+        });
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 1.65), bodyMat); frame.position.set(0, 0.78, 0.05);
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.42, 0.72), bodyMat); nose.position.set(0, 0.96, -0.78); nose.rotation.x = 0.28;
+        const wind = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.06), glassMat); wind.position.set(0, 1.24, -0.84); wind.rotation.x = -0.55;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.06, 0.06), metalMat); bar.position.set(0, 1.12, -0.68);
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.08), new THREE.MeshBasicMaterial({ color: 0xfffce8 })); hl.position.set(0, 0.98, -1.16);
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0xff2233 })); tl.position.set(0, 0.94, 0.94);
+        // Piloto inclinado sobre a moto!
+        const suitM = new THREE.MeshLambertMaterial({ color: isCross ? 0x3b2c26 : 0x111827 });
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.28), suitM); torso.position.set(0, 1.28, 0.08); torso.rotation.x = -0.45;
+        const helm = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), new THREE.MeshStandardMaterial({ color: isCross ? 0xf97316 : 0x00f5d4, metalness: 0.6, roughness: 0.2 })); helm.position.set(0, 1.62, -0.14);
+        g.add(frame, nose, wind, bar, hl, tl, torso, helm);
+        if (isCross) {
+          const spk = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 6), metalMat); spk.rotation.x = -Math.PI / 2; spk.position.set(0, 0.72, -1.35);
+          g.add(spk);
+        }
+      } else if (c.kind === 'trike') {
+        // TRICICLO 3D CAN-AM TURBO (2 rodas dianteiras largas + 1 traseira gigante + cockpit + piloto!)
+        const fGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.32, 16); fGeo.rotateZ(Math.PI / 2);
+        const rGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.52, 16); rGeo.rotateZ(Math.PI / 2);
+        [[-1.12, 0.38, -1.20], [1.12, 0.38, -1.20]].forEach(p => {
+          const w = new THREE.Mesh(fGeo, tireMat); w.add(new THREE.Mesh(rimGeo, metalMat)); w.position.set(p[0], p[1], p[2]); g.add(w);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.09, 0.14), bodyMat); arm.position.set(p[0] * 0.55, 0.44, -1.16); g.add(arm);
+        });
+        const rw = new THREE.Mesh(rGeo, tireMat); rw.add(new THREE.Mesh(rimGeo, metalMat)); rw.position.set(0, 0.44, 1.38); g.add(rw);
+        const bodyM = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.46, 2.35), bodyMat); bodyM.position.set(0, 0.66, -0.05);
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.32, 0.85), bodyMat); nose.position.set(0, 0.54, -1.48);
+        const wind = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.34, 0.08), glassMat); wind.position.set(0, 1.02, -0.68); wind.rotation.x = -0.68;
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.52, 0.28), carbonMat); torso.position.set(0, 1.12, 0.14);
+        const helm = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffd43b, metalness: 0.6, roughness: 0.2 })); helm.position.set(0, 1.48, 0.12);
+        g.add(bodyM, nose, wind, torso, helm);
+      } else if (c.kind === 'war') {
+        // INTERCEPTOR V8 MAD MAX (Chassi blindado + supercharger cromado + aríete com espinhos + metralhadoras no teto!)
+        const shell = new THREE.Mesh(shells.hyper_one, bodyMat);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.40, 1.88), carbonMat); cab.position.set(0, 1.02, 0.0);
+        const blower = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.72), metalMat); blower.position.set(0, 1.14, -1.12);
+        const plow = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.46, 0.34), rustMat); plow.position.set(0, 0.44, -2.32); plow.rotation.x = 0.35;
+        g.add(shell, cab, blower, plow);
+        // Espinhos dianteiros + Metralhadoras gêmeas no teto!
+        for (let sx = -0.9; sx <= 0.91; sx += 0.45) {
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.46, 6), metalMat); sp.rotation.x = -Math.PI / 2; sp.position.set(sx, 0.42, -2.62); g.add(sp);
+        }
+        [-0.54, 0.54].forEach(gx => {
+          const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.15, 8), metalMat); gun.rotation.x = Math.PI / 2; gun.position.set(gx, 1.32, -0.35);
+          g.add(gun);
+        });
+        [[-1.08, 0.42, -1.32], [1.08, 0.42, -1.32], [-1.08, 0.42, 1.32], [1.08, 0.42, 1.32]].forEach(p => {
+          const w = new THREE.Mesh(offWheelGeo, tireMat); w.add(new THREE.Mesh(rimGeo, rustMat)); w.position.set(p[0], p[1], p[2]); g.add(w);
+        });
+      } else {
+        g.add(new THREE.Mesh(shells[key] || shells.hyper_one, bodyMat));
+        if (key === 'roadster') {
+          const tub = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.24, 1.44), carbonMat); tub.position.set(0, 0.72, 0.16);
+          const w = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.40, 0.08), glassMat); w.position.set(0, 0.98, -0.58); w.rotation.x = -0.78;
+          g.add(tub, w);
+        } else if (isOff) {
+          const wf = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.48, 0.08), glassMat); wf.position.set(0, 1.52, -0.74); wf.rotation.x = -0.18;
+          const sg = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.46, 2.08), glassMat); sg.position.set(0, 1.50, 0.62);
+          const sp = new THREE.Mesh(offWheelGeo, tireMat); sp.rotation.y = Math.PI / 2; sp.position.set(0, 1.12, 2.14);
+          g.add(wf, sg, sp);
+        } else {
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.34, 1.84), glassMat); cab.position.set(0, key === 'wrx' ? 1.14 : 0.96, key === 'wrx' ? 0.14 : -0.08);
+          g.add(cab);
+        }
+        if (!isOff && key !== 'roadster') {
+          const wy = key === 'senna' ? 1.36 : (key === 'wrx' ? 1.32 : 1.12), wz = key === 'wrx' ? 1.88 : 2.02;
+          const sL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.24), carbonMat); sL.position.set(-0.66, wy - 0.22, wz);
+          const sR = sL.clone(); sR.position.x = 0.66;
+          const fl = new THREE.Mesh(new THREE.BoxGeometry(key === 'senna' ? 2.16 : 1.96, 0.08, 0.44), key === 'wrx' ? bodyMat : carbonMat); fl.position.set(0, wy, wz);
+          g.add(sL, sR, fl);
+        }
+        const rimCol = key === 'divo' ? 0x9b2eff : (key === 'senna' || key === 'hyper_one' || key === 'wrx' || isOff ? 0x2a3140 : 0xdbe4ef);
+        const rimMat = new THREE.MeshStandardMaterial({ color: rimCol, metalness: 0.85, roughness: 0.2 });
+        const wY = isOff ? 0.46 : 0.36, wX = isOff ? 1.00 : 1.04;
+        [[-wX, wY, -1.32], [wX, wY, -1.32], [-wX, wY, 1.32], [wX, wY, 1.32]].forEach(p => {
+          const w = new THREE.Mesh(isOff ? offWheelGeo : wheelGeo, tireMat);
+          w.add(new THREE.Mesh(rimGeo, rimMat));
+          w.position.set(p[0], p[1], p[2]);
+          g.add(w);
+        });
+        const hlM = new THREE.MeshBasicMaterial({ color: 0xfffce8 });
+        const tlM = new THREE.MeshBasicMaterial({ color: 0xff2233 });
+        const zF = isOff ? -2.02 : -2.22, zR = isOff ? 2.02 : 2.22, lY = isOff ? 0.94 : 0.56;
+        [-0.64, 0.64].forEach(sx => {
+          const h = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.08), hlM); h.position.set(sx, lY, zF);
+          const t = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.10, 0.08), tlM); t.position.set(sx, lY + 0.04, zR);
+          g.add(h, t);
+        });
+      }
+
+      g.position.y = 0.22;
+      currentCarMesh = g;
+      scene.add(g);
+      ring.material.color.setHex(c.hex === 0x181c24 ? 0x00f5d4 : (c.hex === 0x2a2625 ? 0xf97316 : c.hex));
+
+      document.getElementById('car-name').textContent = c.name;
+      document.getElementById('car-desc').textContent = c.desc;
+      document.getElementById('car-stats').innerHTML =
+        `<span>VEL: <b>${c.topKmh} km/h</b></span><span>ADERÊNCIA: <b>${Math.round(c.grip*100)}%</b></span><span>FREIO: <b>${Math.round(c.brake*100)}%</b></span><span>↔ Arraste p/ girar</span>`;
+    }
+
+    function renderGarageStrip() {
+      const el = document.getElementById('garage-strip');
+      el.innerHTML = '';
+      ApexApp.CARS.forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'car-chip' + (c.id === profile.carId ? ' active' : '');
+        b.innerHTML = `<img src="./assets/cars/${c.key}_iso.png" alt="${c.name}" onerror="this.style.display='none'" /><div style="min-width:0"><div class="cn">${c.name}</div><div class="cs">${c.topKmh} km/h</div></div>`;
+        b.onclick = () => {
+          profile = ApexApp.update({ carId: c.id });
+          buildShowroomCar(c.id);
+          renderGarageStrip();
+        };
+        el.appendChild(b);
+      });
+    }
+
+    // Arrastar com dedo ou mouse para girar o carro 3D
+    let angle = 0.65, dragging = false, lastX = 0;
+    canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      angle += (e.clientX - lastX) * 0.01;
+      lastX = e.clientX;
+    });
+    window.addEventListener('keydown', e => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        profile = ApexApp.update({ carId: (profile.carId - 1 + ApexApp.CARS.length) % ApexApp.CARS.length });
+        buildShowroomCar(profile.carId); renderGarageStrip();
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        profile = ApexApp.update({ carId: (profile.carId + 1) % ApexApp.CARS.length });
+        buildShowroomCar(profile.carId); renderGarageStrip();
+      } else if (e.code === 'Enter') {
+        document.getElementById('go-interlagos').click();
+      }
+    });
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+    });
+
+    refreshTopBar();
+    renderGarageStrip();
+    buildShowroomCar(profile.carId);
+
+    let lastT = 0;
+    function loop(ts) {
+      requestAnimationFrame(loop);
+      const dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
+      lastT = ts;
+      if (!dragging) angle += dt * 0.42;
+      const mobilePortrait = window.innerHeight > window.innerWidth;
+      const r = mobilePortrait ? 8.6 : 6.6;
+      const cy = mobilePortrait ? 2.6 : 2.15;
+      camera.position.set(Math.sin(angle) * r, cy, Math.cos(angle) * r);
+      camera.lookAt(0, mobilePortrait ? 0.45 : 0.72, 0);
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

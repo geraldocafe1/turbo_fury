@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Turbo Fury 3D — Circuito de Mônaco (Fotos Reais)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #10203a; color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
+    #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+    .top-actions {
+      position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 20;
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .btn {
+      padding: 7px 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(10, 15, 28, 0.84); color: #fff; font-weight: 800; font-size: 12px;
+      cursor: pointer; backdrop-filter: blur(8px);
+    }
+    .btn.hub { color: #ffd43b; border-color: rgba(255,212,59,0.5); }
+    .btn.exit { background: rgba(185,28,28,0.58); border-color: rgba(248,113,113,0.65); color: #fecaca; }
+
+    .hud-tl {
+      position: fixed; top: max(8px, env(safe-area-inset-top)); left: 8px; z-index: 15;
+      background: rgba(10, 15, 28, 0.78); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 14px; padding: 8px 12px; min-width: 175px; backdrop-filter: blur(8px);
+    }
+    .pos { font-size: 24px; font-weight: 900; color: #ffd43b; line-height: 1; }
+    .pos small { font-size: 12px; color: #94a3b8; }
+    .meta { font-size: 11px; color: #cbd5e1; margin-top: 3px; font-family: Consolas, monospace; }
+
+    .corner-top {
+      position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      z-index: 15; text-align: center; pointer-events: none;
+    }
+    .corner-pill {
+      padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      background: rgba(10, 15, 28, 0.82); border: 1.5px solid rgba(239, 68, 68, 0.7); white-space: nowrap;
+    }
+    .timer-pill {
+      display: inline-block; margin-top: 3px; padding: 3px 11px; border-radius: 999px;
+      background: rgba(10, 15, 28, 0.80); border: 1px solid rgba(255,212,59,0.55);
+      color: #ffd43b; font-size: 11px; font-weight: 900; font-family: Consolas, monospace;
+    }
+    .alert-txt { margin-top: 3px; font-size: 11px; font-weight: 800; color: #00f5d4; text-shadow: 0 2px 6px #000; }
+
+    .telem {
+      position: fixed; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 15;
+      background: rgba(10, 15, 28, 0.80); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 14px; padding: 9px 13px; min-width: 190px; backdrop-filter: blur(8px);
+    }
+    .t-row { display: flex; justify-content: space-between; align-items: baseline; }
+    .gear { font-size: 30px; font-weight: 900; color: #ffd43b; }
+    .kmh { font-size: 30px; font-weight: 900; font-family: Consolas, monospace; }
+    .bar-bg { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.14); overflow: hidden; margin-top: 5px; }
+    .bar-fg { height: 100%; border-radius: 99px; background: #2ee59d; transition: width .06s; }
+    .t-sub { display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1; font-weight: 700; margin-top: 4px; }
+
+    #steer-pill {
+      position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+      width: 110px; height: 7px; border-radius: 99px; z-index: 26; pointer-events: none;
+      background: rgba(15, 23, 42, 0.72); border: 1.5px solid rgba(125, 211, 252, 0.6);
+      opacity: 0; transition: opacity 0.14s;
+    }
+    #steer-pill.active { opacity: 1; }
+    #steer-knob {
+      position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; border-radius: 50%;
+      transform: translate(-50%, -50%); background: radial-gradient(circle, #fff 20%, #38bdf8 85%);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+    }
+    #float-turbo {
+      position: fixed; left: 10px; bottom: max(10px, env(safe-area-inset-bottom));
+      z-index: 26; width: 46px; height: 46px; border-radius: 50%;
+      border: 2px solid rgba(0, 245, 212, 0.75); background: rgba(14, 116, 144, 0.68);
+      color: #fff; font-weight: 900; font-size: 9px; line-height: 1.05;
+      display: none; align-items: center; justify-content: center; flex-direction: column;
+      backdrop-filter: blur(5px); touch-action: none;
+    }
+    #float-turbo.show { display: flex; }
+    #float-turbo.on { transform: scale(0.92); background: rgba(0, 245, 212, 0.78); color: #081020; }
+
+    #btn-quick-c {
+      position: fixed; top: 6px; right: 6px; z-index: 28;
+      width: 34px; height: 34px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.22); background: rgba(10,16,32,0.62);
+      color: #fff; font-size: 16px; display: none; align-items: center; justify-content: center;
+      backdrop-filter: blur(6px); cursor: pointer;
+    }
+    #quick-drawer {
+      position: fixed; top: 44px; right: 6px; z-index: 32;
+      display: none; flex-direction: column; gap: 6px; padding: 8px;
+      background: rgba(10, 15, 28, 0.94); border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 12px; backdrop-filter: blur(10px);
+    }
+    #quick-drawer.open { display: flex; }
+
+    #finish-box {
+      position: fixed; inset: 0; z-index: 30; display: none; align-items: flex-end; justify-content: center;
+      padding-bottom: 16px;
+      background: linear-gradient(to bottom, rgba(6,10,22,0) 45%, rgba(6,10,22,0.88) 100%);
+    }
+    #finish-box.show { display: flex; }
+    .f-card {
+      background: rgba(12, 18, 34, 0.92); border: 1.5px solid rgba(255,212,59,0.55);
+      border-radius: 18px; padding: 14px 20px; text-align: center; max-width: 460px; width: 92%;
+    }
+    .f-card h2 { color: #ffd43b; margin-bottom: 6px; font-size: 19px; }
+    .f-card p { color: #cbd5e1; font-size: 13px; margin-bottom: 10px; }
+    .f-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+    @media (pointer: coarse), (max-width: 920px), (max-height: 540px) {
+      .top-actions { display: none !important; }
+      #btn-quick-c { display: flex; }
+      .hud-tl { top: 5px; left: 5px; opacity: 0.78; transform: scale(0.56); transform-origin: top left; }
+      .corner-top { top: 4px; opacity: 0.84; transform: translateX(-50%) scale(0.62); transform-origin: top center; }
+      .telem { bottom: 5px; right: 5px; opacity: 0.78; transform: scale(0.52); transform-origin: bottom right; }
+    }
+    @media (max-height: 480px) {
+      .hud-tl { transform: scale(0.46); }
+      .corner-pill { display: none; }
+      .telem { transform: scale(0.44); }
+      #float-turbo { width: 42px; height: 42px; opacity: 0.65; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="hud-tl">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+      <div class="pos" id="hud-pos">P11<small>/11</small></div>
+      <div style="font-size:11px;font-weight:800;color:#38bdf8" id="hud-lap">VOLTA 1/3</div>
+    </div>
+    <div class="meta" id="hud-time">ATUAL : 0:00.000</div>
+    <div class="meta" style="color:#c084fc" id="hud-best">MELHOR: --:--.---</div>
+  </div>
+
+  <div class="corner-top">
+    <div class="corner-pill" id="corner-pill">🇲🇨 GP DE MÔNACO • STE. DÉVOTE</div>
+    <div class="timer-pill" id="timer-pill">⏱️ 66.0s • ⭐NV.1 MÉDIO</div>
+    <div class="alert-txt" id="alert-txt"></div>
+  </div>
+
+  <button id="btn-quick-c" title="Menu / Sair">⚙️</button>
+  <div id="quick-drawer">
+    <button class="btn" id="qd-moto" style="background:rgba(220,38,38,0.65);border-color:rgba(255,212,59,0.7);color:#ffd43b;">🏍️ Usar Moto GP</button>
+    <button class="btn" id="qd-veh">🚗 Trocar Veículo</button>
+    <button class="btn" id="qd-diff">🟡 Dificuldade</button>
+    <button class="btn" id="qd-weather">☀️ Sol / Chuva</button>
+    <button class="btn" id="qd-restart">↻ Reiniciar</button>
+    <button class="btn exit" id="qd-hub">🚪 Sair da Corrida (Hub)</button>
+  </div>
+
+  <div class="top-actions">
+    <button class="btn" id="btn-moto" style="background:rgba(220,38,38,0.65);border-color:rgba(255,212,59,0.6);" title="Escolher Moto GP">🏍️ Moto</button>
+    <button class="btn" id="btn-veh" title="Trocar Veículo (V)">🚗 Veículo</button>
+    <button class="btn" id="btn-diff" title="Dificuldade">🟡</button>
+    <button class="btn" id="btn-weather" title="Sol / Chuva (T)">☀️</button>
+    <button class="btn" id="btn-fs" title="Tela Cheia (F11/F)">⛶</button>
+    <button class="btn exit" id="btn-hub">🚪 Sair da Corrida</button>
+  </div>
+
+  <div class="telem">
+    <div class="t-row">
+      <span class="gear" id="hud-gear">1</span>
+      <span class="kmh" id="hud-kmh">0</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fg" id="bar-hp" style="width:100%"></div></div>
+    <div class="bar-bg"><div class="bar-fg" id="bar-ers" style="width:100%;background:#ffd43b"></div></div>
+    <div class="t-sub">
+      <span id="txt-hp">CHASSI 100%</span>
+      <span>🇲🇨 MÔNACO GP</span>
+    </div>
+  </div>
+
+  <div id="steer-pill"><div id="steer-knob"></div></div>
+  <button id="float-turbo">⚡<br>TURBO</button>
+
+  <div id="finish-box">
+    <div class="f-card">
+      <h2 id="fin-title">🏆 CAMPEÃO EM MÔNACO!</h2>
+      <p id="fin-info">Melhor Volta: --:--.---</p>
+      <div class="f-btns">
+        <button class="btn" style="background:#16a34a" id="btn-again">🔄 Correr de Novo</button>
+        <button class="btn exit" id="btn-fin-hub">🚪 Sair da Corrida (Hub)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../shared_profile.js"></script>
+  <script src="../podium_overlay.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const DIFFS = {
+      FACIL:   { label: '🟢 FÁCIL',   ai: 0.84, obs: 10, turbo: 14, ramp: 7, timeBonus: 18, startT: 78, mult: 1.0 },
+      MEDIO:   { label: '🟡 MÉDIO',   ai: 0.96, obs: 16, turbo: 12, ramp: 8, timeBonus: 14, startT: 66, mult: 1.3 },
+      DIFICIL: { label: '🟠 DIFÍCIL', ai: 1.06, obs: 22, turbo: 11, ramp: 9, timeBonus: 11, startT: 58, mult: 1.7 },
+      EXTREMO: { label: '🔴 EXTREMO', ai: 1.15, obs: 28, turbo: 10, ramp: 10, timeBonus: 9, startT: 52, mult: 2.2 }
+    };
+
+    const qp = new URLSearchParams(location.search);
+    const prof = ApexApp.load();
+    let carId = qp.has('car') ? Math.max(0, Math.min(ApexApp.CARS.length - 1, parseInt(qp.get('car'), 10) || 0)) : prof.carId;
+    let pSpec = ApexApp.CARS[carId] || ApexApp.CARS[0];
+    let diffKey = (qp.has('diff') && DIFFS[qp.get('diff')]) ? qp.get('diff') : (prof.difficulty || 'MEDIO');
+    const totalLaps = qp.has('laps') ? (parseInt(qp.get('laps'), 10) || 0) : prof.laps;
+    // Padrão em Mônaco = ENSOLARADO NA RIVIERA! (Chuva opcional pelo botão ☀️/🌧️)
+    let isRaining = false;
+
+    const sprites = {};
+    ApexApp.CARS.forEach(c => {
+      const img = new Image();
+      img.src = `../assets/cars/${c.key}_rear.png`;
+      sprites[c.key] = img;
+    });
+    // 5 ângulos reais da Moto GP Vermelha (inclinando esquerda/direita em tempo real!)
+    const motoFrames = {};
+    ['l2', 'l1', 'rear', 'r1', 'r2'].forEach(ang => {
+      const im = new Image();
+      im.src = `../assets/cars/moto_sport_${ang}.png`;
+      motoFrames[ang] = im;
+    });
+    function getVehicleSprite(key, steerVal) {
+      if (key === 'moto_sport') {
+        if (steerVal < -0.52) return motoFrames.l2;
+        if (steerVal < -0.16) return motoFrames.l1;
+        if (steerVal > 0.52) return motoFrames.r2;
+        if (steerVal > 0.16) return motoFrames.r1;
+        return motoFrames.rear;
+      }
+      return sprites[key];
+    }
+
+    // Circuito Urbano de Mônaco (Monte Carlo GP) com Túnel, Cassino, Porto de Iates e Prédios dos 2 Lados!
+    const SEG_LEN = 3.0;
+    const ROAD_HW = 7.8;
+    let SEGMENTS = [], totalSegs = 0, TRACK_LEN = 0;
+    let roadObjects = [];
+
+    const MONACO_PAL = ['#f3e3cc', '#e8c49b', '#f8efe2', '#d9a57c', '#ebd8be', '#d48d68'];
+    function buildMonacoTrack() {
+      SEGMENTS = [];
+      const ZONES = [
+        [130,  0.00,  0.15, 'RETA DE LARGADA • MÔNACO', false],
+        [ 90,  2.55,  0.42, 'CURVA 1 • STE. DÉVOTE', false],
+        [120, -1.10,  0.46, 'BEAU RIVAGE (SUBIDA)', false],
+        [ 90,  2.40,  0.10, 'PRAÇA DO CASSINO', false],
+        [ 95, -2.35, -0.35, 'MIRABEAU HAUTE', false],
+        [ 85, -3.10, -0.40, 'GRAMPO FAIRMONT', false],
+        [ 80,  2.20, -0.25, 'CURVA PORTIER', false],
+        [145,  1.25, -0.05, 'TÚNEL DE MÔNACO ⚡', true],
+        [115, -1.80, -0.05, 'CHICANE DO PORTO (IATES)', false],
+        [110,  1.70,  0.00, 'TABAC • PISCINA', false],
+        [ 95,  2.80,  0.08, 'LA RASCASSE', false],
+        [ 95,  1.45,  0.06, 'ANTONY NOGHES • CHEGADA', false]
+      ];
+      let curY = 0;
+      ZONES.forEach(([cnt, curv, slope, name, tunnel]) => {
+        for (let i = 0; i < cnt; i++) {
+          const idx = SEGMENTS.length;
+          const y0 = curY;
+          curY += slope * 0.42;
+          SEGMENTS.push({
+            idx, curv, y0, y1: curY, name, tunnel,
+            bL: (idx % 6 === 0) ? { h: 14 + ((idx * 7) % 16), w: 9 + (idx % 5), col: MONACO_PAL[idx % MONACO_PAL.length], palm: (idx % 12 === 0) } : null,
+            bR: (idx % 6 === 3) ? { h: 14 + ((idx * 11) % 16), w: 9 + ((idx + 2) % 5), col: MONACO_PAL[(idx + 3) % MONACO_PAL.length], palm: (idx % 12 === 9) } : null
+          });
+        }
+      });
+      totalSegs = SEGMENTS.length;
+      TRACK_LEN = totalSegs * SEG_LEN;
+      const drift = SEGMENTS[totalSegs - 1].y1;
+      for (let i = 0; i < totalSegs; i++) {
+        SEGMENTS[i].y0 -= drift * (i / totalSegs);
+        SEGMENTS[i].y1 -= drift * ((i + 1) / totalSegs);
+      }
+
+      roadObjects = [];
+      const d = DIFFS[diffKey] || DIFFS.MEDIO;
+      const lanes = [-0.66, -0.22, 0.22, 0.66];
+      for (let i = 0; i < d.obs; i++) roadObjects.push({ type: 'OBS', z: 140 + ((i + 0.3) / d.obs) * (TRACK_LEN - 260), x: lanes[(i * 3) % 4], active: true, cd: 0 });
+      for (let i = 0; i < d.turbo; i++) roadObjects.push({ type: 'TURBO', z: 190 + (i / d.turbo) * (TRACK_LEN - 300), x: lanes[(i * 2 + 1) % 4], active: true, cd: 0 });
+      for (let i = 0; i < d.ramp; i++) roadObjects.push({ type: 'RAMP', z: 260 + (i / d.ramp) * (TRACK_LEN - 380), x: i % 2 === 0 ? -0.35 : 0.35, active: true, cd: 0 });
+      for (let i = 0; i < 6; i++) roadObjects.push({ type: 'CP', z: ((i + 1) / 6) * (TRACK_LEN - 100), x: 0, passedLap: 0 });
+      document.getElementById('btn-diff').textContent = d.label.split(' ')[0];
+    }
+
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+      keys[e.code] = true;
+      if (e.code === 'KeyT' && !e.repeat) toggleRain();
+      if ((e.code === 'KeyF' || e.code === 'F11') && !e.repeat) { e.preventDefault(); toggleFS(); }
+    }, { passive: false });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    function toggleRain() {
+      isRaining = !isRaining;
+      document.getElementById('btn-weather').textContent = isRaining ? '🌧️' : '☀️';
+    }
+    function cycleDiff() {
+      const o = ['FACIL', 'MEDIO', 'DIFICIL', 'EXTREMO'];
+      diffKey = o[(o.indexOf(diffKey) + 1) % o.length];
+      ApexApp.update({ difficulty: diffKey });
+      resetRace();
+    }
+    function toggleFS() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    }
+
+    // Toque livre estilo Arcade (segure na tela p/ acelerar + deslize p/ virar!)
+    const floatTurbo = document.getElementById('float-turbo');
+    const steerPill = document.getElementById('steer-pill');
+    const steerKnob = document.getElementById('steer-knob');
+    const isTouchDev = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    let touchSteerId = null, touchSteerActive = false, touchAnchorX = 0, touchSteerVal = 0, touchTurboHeld = false;
+
+    canvas.addEventListener('touchstart', e => {
+      if (finished) return;
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (touchSteerId === null) {
+          touchSteerId = t.identifier; touchSteerActive = true;
+          touchAnchorX = t.clientX; touchSteerVal = 0;
+          steerPill.classList.add('active'); steerKnob.style.left = '50%';
+        }
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchmove', e => {
+      if (!touchSteerActive) return;
+      e.preventDefault();
+      const maxDrag = Math.min(window.innerWidth * 0.22, 100);
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === touchSteerId) {
+          let dx = t.clientX - touchAnchorX;
+          if (dx > maxDrag) { touchAnchorX = t.clientX - maxDrag; dx = maxDrag; }
+          else if (dx < -maxDrag) { touchAnchorX = t.clientX + maxDrag; dx = -maxDrag; }
+          touchSteerVal = Math.max(-1, Math.min(1, dx / maxDrag));
+          steerKnob.style.left = (50 + touchSteerVal * 44) + '%';
+        }
+      }
+    }, { passive: false });
+    function endFreeTouch(e) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === touchSteerId) {
+          touchSteerId = null; touchSteerActive = false; touchSteerVal = 0;
+          steerPill.classList.remove('active'); steerKnob.style.left = '50%';
+        }
+      }
+    }
+    canvas.addEventListener('touchend', endFreeTouch, { passive: false });
+    canvas.addEventListener('touchcancel', endFreeTouch, { passive: false });
+
+    floatTurbo.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); touchTurboHeld = true; floatTurbo.classList.add('on'); }, { passive: false });
+    const endFT = e => { e.preventDefault(); e.stopPropagation(); touchTurboHeld = false; floatTurbo.classList.remove('on'); };
+    floatTurbo.addEventListener('touchend', endFT, { passive: false });
+    floatTurbo.addEventListener('touchcancel', endFT, { passive: false });
+
+    function selectVehicle(newId) {
+      carId = ((newId % ApexApp.CARS.length) + ApexApp.CARS.length) % ApexApp.CARS.length;
+      pSpec = ApexApp.CARS[carId] || ApexApp.CARS[0];
+      ApexApp.update({ carId });
+      if (player) { player.msg = `🏁 VEÍCULO: ${pSpec.name}`; player.msgT = 1.6; }
+    }
+
+    const qDrawer = document.getElementById('quick-drawer');
+    document.getElementById('btn-quick-c').onclick = () => { qDrawer.classList.toggle('open'); };
+    document.getElementById('qd-moto').onclick = () => { qDrawer.classList.remove('open'); selectVehicle(8); };
+    document.getElementById('qd-veh').onclick = () => { qDrawer.classList.remove('open'); selectVehicle(carId + 1); };
+    document.getElementById('qd-diff').onclick = () => { qDrawer.classList.remove('open'); cycleDiff(); };
+    document.getElementById('qd-weather').onclick = () => { qDrawer.classList.remove('open'); toggleRain(); };
+    document.getElementById('qd-restart').onclick = () => { qDrawer.classList.remove('open'); resetRace(); };
+    document.getElementById('qd-hub').onclick = () => { location.href = '../index.html'; };
+    document.getElementById('btn-moto').onclick = () => selectVehicle(8);
+    document.getElementById('btn-veh').onclick = () => selectVehicle(carId + 1);
+    document.getElementById('btn-diff').onclick = cycleDiff;
+    document.getElementById('btn-weather').onclick = toggleRain;
+    document.getElementById('btn-fs').onclick = toggleFS;
+    document.getElementById('btn-hub').onclick = () => { location.href = '../index.html'; };
+    document.getElementById('btn-fin-hub').onclick = () => { location.href = '../index.html'; };
+
+    let finished = false, podiumStandings = [];
+    let player, aiCars;
+    const rainDrops = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), spd: 0.7 + Math.random() * 0.7 }));
+    const confetti = Array.from({ length: 90 }, (_, i) => ({ x: Math.random(), y: Math.random(), vy: 0.25 + Math.random() * 0.35, col: ['#ffd43b','#00f5d4','#ff3b5c','#38bdf8','#2ee59d'][i % 5] }));
+
+    function resetRace() {
+      finished = false;
+      buildMonacoTrack();
+      floatTurbo.classList.toggle('show', isTouchDev);
+      document.getElementById('finish-box').classList.remove('show');
+      const d = DIFFS[diffKey] || DIFFS.MEDIO;
+      const prog = window.ApexApp ? ApexApp.getProgressiveDifficulty() : null;
+      const aiFactor = prog ? prog.aiMult : d.ai;
+      player = { z: 12, x: -0.25, speed: 0, steer: 0, ers: 100, damage: 0, hitCd: 0, shake: 0, lap: 1, lapTime: 0, bestLap: null, totalDist: 0, msg: '', msgT: 0, jumpY: 0, jumpVy: 0, turboT: 0, bonusCoins: 0, timeLeft: d.startT };
+      aiCars = [];
+      const names = ['SENNA','LECLERC','VERST','HAMIL','NORRI','PIAST','ALONS','RUSSE','SAINZ','PROST'];
+      for (let i = 0; i < 10; i++) {
+        const c = ApexApp.CARS[(i + 1) % ApexApp.CARS.length];
+        const z0 = 28 + i * 24;
+        aiCars.push({ name: names[i], key: c.key, z: z0, x: (i % 2 === 0 ? -0.42 : 0.42), speed: 30, skill: (0.82 + i * 0.015) * aiFactor, totalDist: z0 - 12, spinT: 0, spinAng: 0 });
+      }
+    }
+    document.getElementById('btn-again').onclick = resetRace;
+    resetRace();
+
+    function endRace(timeout) {
+      finished = true;
+      touchSteerActive = false; touchSteerId = null; touchSteerVal = 0; touchTurboHeld = false;
+      steerPill.classList.remove('active');
+      floatTurbo.classList.remove('show');
+      const pName = (window.ApexApp && ApexApp.load().playerName) || 'PILOTO';
+      const arr = [{ name: pName, key: pSpec.key, dist: player.totalDist, isP: true }];
+      aiCars.forEach(a => arr.push({ name: a.name, key: a.key, dist: a.totalDist, isP: false }));
+      arr.sort((a, b) => b.dist - a.dist);
+      podiumStandings = arr.slice(0, 3);
+      const pos = arr.findIndex(x => x.isP) + 1;
+      const d = DIFFS[diffKey] || DIFFS.MEDIO;
+      const reward = Math.round(Math.max(150, (12 - pos) * 110) * d.mult + player.bonusCoins);
+      if (player.bestLap) ApexApp.recordLap('classic', player.bestLap);
+      const res = ApexApp.recordFinish(pos, reward);
+      const lvUp = res._leveledUp ? ` • ⬆️ NV.${res.careerLevel}!` : '';
+      document.getElementById('fin-title').textContent = timeout
+        ? `⏱️ TEMPO ESGOTADO — P${pos}!`
+        : (pos === 1 ? `🏆 ${pName} CAMPEÃO EM MÔNACO!` : `🏁 P${pos} NO PÓDIO DE MONTE CARLO!`);
+      document.getElementById('fin-info').textContent = `Melhor Volta: ${ApexApp.fmtTime(player.bestLap)} • +${reward} 🪙${lvUp}`;
+      if (window.TurboPodium) {
+        TurboPodium.show({
+          title: timeout ? `⏱️ TEMPO ESGOTADO — P${pos}!` : (pos === 1 ? `🏆 ${pName} CAMPEÃO EM MÔNACO!` : `🏁 P${pos} NO PÓDIO DE MONTE CARLO!`),
+          subtitle: `Melhor Volta: ${ApexApp.fmtTime(player.bestLap)} • +${reward} 🪙${lvUp}`,
+          top3: podiumStandings.map(e => ({ name: e.name, isPlayer: e.isP })),
+          buttons: [
+            { label: '🔄 Correr de Novo', kind: 'primary', onClick: () => resetRace() },
+            { label: '🚪 Sair da Corrida', kind: 'exit', onClick: () => { location.href = '../index.html'; } }
+          ]
+        });
+      } else {
+        document.getElementById('finish-box').classList.add('show');
+      }
+    }
+
+    function drawPodiumCeremony(W, H, t) {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#091a3a'); bg.addColorStop(0.62, '#1d4ed8'); bg.addColorStop(1, '#1e293b');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      const floorY = H * 0.64;
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, floorY, W, H - floorY);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(W * 0.12, floorY + 12, W * 0.76, 48);
+
+      const slots = [
+        { x: W * 0.50, stepH: 105, col: '#facc15', rank: '1º', idx: 0 },
+        { x: W * 0.26, stepH: 72,  col: '#cbd5e1', rank: '2º', idx: 1 },
+        { x: W * 0.74, stepH: 52,  col: '#d97706', rank: '3º', idx: 2 }
+      ];
+      slots.forEach(sl => {
+        const st = podiumStandings[sl.idx];
+        const img = st && sprites[st.key];
+        if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, sl.x - 68, floorY - 50, 136, 74);
+      });
+      slots.forEach(sl => {
+        const st = podiumStandings[sl.idx] || { name: 'PILOTO', isP: false };
+        const topY = floorY + 26 - sl.stepH;
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(sl.x - 54, topY, 108, sl.stepH);
+        ctx.fillStyle = sl.col; ctx.fillRect(sl.x - 58, topY, 116, 12);
+        ctx.fillStyle = '#fff'; ctx.font = '900 20px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(sl.rank, sl.x, topY + 36);
+        ctx.font = '800 12px Segoe UI'; ctx.fillStyle = st.isP ? '#ffd43b' : '#e2e8f0';
+        ctx.fillText(st.name, sl.x, topY + 54);
+
+        const hop = sl.idx === 0 ? Math.abs(Math.sin(t * 6.5)) * 22 : Math.abs(Math.sin(t * 5 + sl.idx)) * 8;
+        const py = topY - hop;
+        const suit = st.isP ? '#e11d48' : (sl.idx === 0 ? '#2563eb' : '#16a34a');
+        ctx.strokeStyle = suit; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(sl.x - 8, py - 24); ctx.lineTo(sl.x - 10, py - 2);
+        ctx.moveTo(sl.x + 8, py - 24); ctx.lineTo(sl.x + 10, py - 2); ctx.stroke();
+        ctx.fillStyle = suit; ctx.fillRect(sl.x - 14, py - 56, 28, 34);
+        ctx.fillStyle = '#fff'; ctx.fillRect(sl.x - 14, py - 46, 28, 6);
+        const wave = Math.sin(t * 8 + sl.idx) * 8;
+        ctx.strokeStyle = suit; ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(sl.x - 14, py - 52); ctx.lineTo(sl.x - (sl.idx === 0 ? 18 : 26), py - 84 + (sl.idx === 0 ? 0 : wave));
+        ctx.moveTo(sl.x + 14, py - 52); ctx.lineTo(sl.x + (sl.idx === 0 ? 18 : 26), py - 84 - (sl.idx === 0 ? 0 : wave));
+        ctx.stroke();
+        ctx.fillStyle = sl.idx === 0 ? '#ffd43b' : '#f8fafc';
+        ctx.beginPath(); ctx.arc(sl.x, py - 69, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(sl.x - 9, py - 73, 18, 6);
+        if (sl.idx === 0) {
+          const ty = py - 98 - Math.sin(t * 6.5) * 4;
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(sl.x - 12, ty + 14, 24, 7);
+          ctx.fillStyle = '#ffd43b';
+          ctx.beginPath(); ctx.moveTo(sl.x - 18, ty - 14); ctx.lineTo(sl.x + 18, ty - 14); ctx.lineTo(sl.x + 10, ty + 8); ctx.lineTo(sl.x - 10, ty + 8); ctx.closePath(); ctx.fill();
+          ctx.fillRect(sl.x - 4, ty + 6, 8, 9);
+        }
+      });
+      confetti.forEach(cf => {
+        cf.y = (cf.y + 0.008 * cf.vy * 4) % 1;
+        ctx.fillStyle = cf.col;
+        ctx.fillRect(cf.x * W + Math.sin(t * 4 + cf.x * 20) * 14, cf.y * H * 0.85, 8, 5);
+      });
+    }
+
+    function project(wx, wy, wz, camX, camY, camZ, W, H) {
+      const dz = Math.max(0.25, wz - camZ);
+      const focal = (W < H) ? W * 0.86 : W * 0.68;
+      const sc = focal / dz;
+      return { sx: W * 0.5 + (wx - camX) * sc, sy: H * (W < H ? 0.43 : 0.48) - (wy - camY) * sc, sw: ROAD_HW * sc, sc };
+    }
+
+    let lastT = 0;
+    function tick(ts) {
+      requestAnimationFrame(tick);
+      if (!lastT) { lastT = ts; return; }
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastT) / 1000));
+      lastT = ts;
+      const W = window.innerWidth, H = window.innerHeight;
+      const isPortrait = W < H;
+
+      if (finished) { drawPodiumCeremony(W, H, ts * 0.001); return; }
+
+      const dCfg = DIFFS[diffKey] || DIFFS.MEDIO;
+      const wet = isRaining ? 0.7 : 0.0;
+      const gas = (keys['KeyW'] || keys['ArrowUp'] || touchSteerActive) ? 1 : 0;
+      const brk = (keys['KeyS'] || keys['ArrowDown']) ? 1 : 0;
+      const kbStr = ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
+      const str = touchSteerActive ? touchSteerVal : kbStr;
+      const boost = !!(keys['Space'] || keys['ShiftLeft'] || touchTurboHeld);
+
+      const segIdx = Math.floor(player.z / SEG_LEN) % totalSegs;
+      const seg = SEGMENTS[segIdx];
+      if (player.turboT > 0) player.turboT = Math.max(0, player.turboT - dt);
+      if (totalLaps > 0) {
+        player.timeLeft = Math.max(0, player.timeLeft - dt);
+        if (player.timeLeft <= 0) { endRace(true); return; }
+      }
+
+      const vmax = (pSpec.topKmh / 3.6) * (1 - player.damage * 0.0022) * (1 + (boost && player.ers > 5 ? 0.11 : 0) + (player.turboT > 0 ? 0.16 : 0));
+      if (boost && gas && player.ers > 2) player.ers = Math.max(0, player.ers - 22 * dt);
+      else player.ers = Math.min(100, player.ers + (6 + brk * 18) * dt);
+
+      const acc = (gas + (player.turboT > 0 ? 0.35 : 0)) * 25 * pSpec.accel;
+      const dec = brk * 36 * pSpec.brake * (1 - wet * 0.16) + 2.2 + 0.0015 * player.speed * player.speed;
+      player.speed = Math.max(0, Math.min(vmax, player.speed + (acc - dec) * dt));
+      player.steer += (str - player.steer) * Math.min(1, dt * 11);
+
+      const sn = player.speed / 85;
+      const centrif = -seg.curv * sn * sn * 0.38;
+      player.x += (player.steer * 1.65 * pSpec.grip * (1 - wet * 0.14) + centrif) * dt * (0.45 + 0.65 * Math.min(1, player.speed / 20));
+      // Mureta Armco de Mônaco (bate e ricocheteia com faíscas!)
+      if (Math.abs(player.x) > 1.02) {
+        player.x = Math.sign(player.x) * 1.00;
+        player.speed *= 0.85;
+        if (player.hitCd <= 0) { player.damage = Math.min(100, player.damage + 6); player.hitCd = 0.5; player.shake = 0.45; }
+      }
+      if (player.jumpY > 0 || player.jumpVy > 0) {
+        player.jumpVy -= 26 * dt; player.jumpY += player.jumpVy * dt;
+        if (player.jumpY <= 0) { player.jumpY = 0; player.jumpVy = 0; }
+      }
+      if (player.hitCd > 0) player.hitCd -= dt;
+      if (player.shake > 0) player.shake = Math.max(0, player.shake - dt * 2);
+      if (player.msgT > 0) player.msgT -= dt;
+
+      const prevZ = player.z;
+      const ds = player.speed * dt;
+      player.z = (player.z + ds) % TRACK_LEN;
+      player.totalDist += ds;
+      player.lapTime += dt;
+      if (prevZ > TRACK_LEN * 0.85 && player.z < TRACK_LEN * 0.15 && player.lapTime > 20) {
+        if (player.bestLap === null || player.lapTime < player.bestLap) player.bestLap = player.lapTime;
+        player.lap++; player.lapTime = 0;
+        if (totalLaps > 0 && player.lap > totalLaps) { endRace(false); return; }
+      }
+
+      roadObjects.forEach(ob => {
+        if (ob.cd > 0) { ob.cd -= dt; if (ob.cd <= 0) ob.active = true; return; }
+        let dz = ob.z - player.z;
+        if (dz > TRACK_LEN * 0.5) dz -= TRACK_LEN;
+        if (dz < -TRACK_LEN * 0.5) dz += TRACK_LEN;
+        if (ob.type === 'CP') {
+          if (ob.passedLap !== player.lap && Math.abs(dz) < 5) {
+            ob.passedLap = player.lap;
+            player.timeLeft += dCfg.timeBonus; player.bonusCoins += 35;
+            player.msg = `⏱️ CHECKPOINT! +${dCfg.timeBonus}s (+35 🪙)`; player.msgT = 1.6;
+          }
+          return;
+        }
+        if (!ob.active || Math.abs(dz) > 3.6 || Math.abs(ob.x - player.x) > 0.34) return;
+        if (ob.type === 'TURBO') {
+          ob.active = false; ob.cd = 10;
+          player.turboT = 2.8; player.ers = Math.min(100, player.ers + 45); player.speed += 12; player.bonusCoins += 40;
+          player.msg = '⚡ CAIXA TURBO! +VELOCIDADE (+40 🪙)'; player.msgT = 1.6;
+        } else if (ob.type === 'RAMP' && player.jumpY < 0.2 && player.speed > 18) {
+          ob.cd = 1.4; player.jumpVy = 11.5; player.bonusCoins += 50;
+          player.msg = '🚀 SALTO EM MÔNACO! (+50 🪙)'; player.msgT = 1.4;
+        } else if (ob.type === 'OBS' && player.jumpY < 0.9) {
+          ob.active = false; ob.cd = 12;
+          player.speed *= 0.74; player.damage = Math.min(100, player.damage + 8); player.shake = 0.6;
+          player.msg = '💥 OBSTÁCULO NA RUA! (-8% CHASSI)'; player.msgT = 1.4;
+        }
+      });
+
+      aiCars.forEach(ai => {
+        const aseg = SEGMENTS[Math.floor(ai.z / SEG_LEN) % totalSegs];
+        if (ai.spinT > 0) { ai.spinT -= dt; ai.spinAng += 160 * dt; ai.speed = Math.max(12, ai.speed - 22 * dt); }
+        else {
+          ai.spinAng *= Math.max(0, 1 - 8 * dt);
+          const tgt = Math.max(32, (86 - Math.abs(aseg.curv) * 14) * ai.skill * (1 - wet * 0.1));
+          ai.speed += (tgt - ai.speed) * Math.min(1, dt * 2.5);
+        }
+        const ads = ai.speed * dt; ai.z = (ai.z + ads) % TRACK_LEN; ai.totalDist += ads;
+        let dz = ai.z - player.z;
+        if (dz > TRACK_LEN * 0.5) dz -= TRACK_LEN;
+        if (dz < -TRACK_LEN * 0.5) dz += TRACK_LEN;
+        if (Math.abs(dz) < 4.2 && Math.abs(ai.x - player.x) < 0.34 && player.jumpY < 0.8 && player.hitCd <= 0) {
+          const push = player.x >= ai.x ? 1 : -1;
+          player.x += push * 0.16; ai.x -= push * 0.20; player.speed = Math.max(12, player.speed * 0.76);
+          player.damage = Math.min(100, player.damage + 10); player.hitCd = 0.48; player.shake = 0.6;
+          player.msg = `TOQUE COM ${ai.name}! (-10%)`; player.msgT = 1.4; ai.spinT = 0.7;
+        }
+      });
+
+      // ================= RENDERIZAÇÃO DO CIRCUITO URBANO DE MÔNACO (MONTE CARLO!) =================
+      const horY = H * (isPortrait ? 0.43 : 0.48);
+      // 1. Céu Mediterrâneo da Riviera de Mônaco + Sol Dourado + Colinas & Porto de Iates!
+      const sg = ctx.createLinearGradient(0, 0, 0, horY);
+      if (isRaining) {
+        sg.addColorStop(0, '#2c3e55'); sg.addColorStop(1, '#64748b');
+      } else {
+        sg.addColorStop(0, '#0c63d4'); sg.addColorStop(0.65, '#4fb3ff'); sg.addColorStop(1, '#ffe6bc');
+      }
+      ctx.fillStyle = sg; ctx.fillRect(0, 0, W, horY + 2);
+
+      if (!isRaining) {
+        ctx.fillStyle = 'rgba(255, 245, 195, 0.85)';
+        ctx.beginPath(); ctx.arc(W * 0.80, horY * 0.34, Math.min(W, H) * 0.055, 0, Math.PI * 2); ctx.fill();
+      }
+      // Montanhas de Mônaco + Skyline de hotéis de luxo + Mar azul mediterrâneo!
+      ctx.fillStyle = isRaining ? '#3f4f63' : '#56789c';
+      ctx.beginPath(); ctx.moveTo(0, horY);
+      for (let i = 0; i <= 8; i++) ctx.lineTo((i / 8) * W, horY - 38 - Math.sin(i * 1.4) * 26);
+      ctx.lineTo(W, horY); ctx.closePath(); ctx.fill();
+
+      // Hotéis e Cassino ao fundo no horizonte
+      for (let i = 0; i < 16; i++) {
+        const bx = (i / 16) * W, bw = W / 18, bh = 22 + ((i * 13) % 34);
+        ctx.fillStyle = MONACO_PAL[i % MONACO_PAL.length];
+        ctx.fillRect(bx, horY - bh, bw, bh);
+        ctx.fillStyle = '#c2410c';
+        ctx.fillRect(bx - 1, horY - bh - 4, bw + 2, 4);
+      }
+
+      // Base de calçada de pedra urbana (ZERO gramado verde feio!)
+      ctx.fillStyle = '#8b8d94';
+      ctx.fillRect(0, horY, W, H - horY);
+
+      const baseIdx = Math.floor(player.z / SEG_LEN) % totalSegs;
+      const basePct = (player.z % SEG_LEN) / SEG_LEN;
+      const baseSeg = SEGMENTS[baseIdx];
+      const pY = baseSeg.y0 + (baseSeg.y1 - baseSeg.y0) * basePct;
+      const camX = player.x * ROAD_HW + (player.shake > 0 ? (Math.random() - 0.5) * player.shake * 0.45 : 0);
+      const camY = pY + (isPortrait ? 3.4 : 2.65) + player.jumpY * 0.4;
+      const camZ = player.z - (isPortrait ? 6.6 : 5.6);
+
+      // Projeta 135 segmentos (começando bem perto da câmera para o asfalto ir ATÉ A BASE DA TELA!)
+      const DRAW_N = 135, projList = [];
+      let cx = 0, dx = -(baseSeg.curv * basePct) * 0.042, maxY = H;
+      for (let n = 0; n < DRAW_N; n++) {
+        const s = SEGMENTS[(baseIdx + n) % totalSegs];
+        const z0 = player.z + (n - basePct) * SEG_LEN - 2.6;
+        const p0 = project(cx, s.y0, z0, camX, camY, camZ, W, H);
+        cx += dx; dx += s.curv * 0.042;
+        const p1 = project(cx, s.y1, z0 + SEG_LEN, camX, camY, camZ, W, H);
+        projList.push({ s, p0, p1, clipY: maxY });
+        if (p1.sy >= maxY) continue;
+        // Garante que o primeiro segmento sempre alcance a borda inferior da tela (ZERO buraco!)
+        const yBot = (n === 0) ? H + 2 : Math.min(H + 2, p0.sy + 1.5);
+        const yTop = p1.sy;
+
+        const alt = Math.floor(s.idx / 3) % 2 === 0;
+        // Calçada urbana de pedra de Mônaco (ou piso escuro do Túnel!)
+        ctx.fillStyle = s.tunnel ? '#1b1e28' : (alt ? '#b4aca0' : '#a89f92');
+        ctx.fillRect(0, yTop, W, Math.max(1, yBot - yTop));
+
+        const trap = (wm, col) => {
+          ctx.fillStyle = col; ctx.beginPath();
+          ctx.moveTo(p0.sx - p0.sw * wm, yBot); ctx.lineTo(p0.sx + p0.sw * wm, yBot);
+          ctx.lineTo(p1.sx + p1.sw * wm, yTop); ctx.lineTo(p1.sx - p1.sw * wm, yTop); ctx.closePath(); ctx.fill();
+        };
+        // Guard-rail metálico Armco + Zebras Vermelho/Branco clássicas de Mônaco!
+        trap(1.26, alt ? '#cbd5e1' : '#94a3b8');
+        trap(1.13, alt ? '#dc2626' : '#f8fafc');
+        // Asfalto urbano cinza grafite liso com faixa central discreta
+        trap(1.00, s.tunnel ? (alt ? '#222632' : '#1e222d') : (alt ? '#363b47' : '#313642'));
+        if (alt) trap(0.03, 'rgba(255,255,255,0.45)');
+        maxY = yTop;
+      }
+
+      // Desenha Prédios de Mônaco + Túnel + Guard-Rails + Objetos + Carros IA de trás pra frente!
+      for (let n = DRAW_N - 1; n >= 1; n--) {
+        const it = projList[n];
+        const s = it.s, p0 = it.p0;
+        if (p0.sy > it.clipY + 4 || p0.sy < horY - 10) continue;
+
+        // TÚNEL DE MÔNACO com teto escuro + luzes laranja/brancas brilhantes!
+        if (s.tunnel && n % 3 === 0) {
+          const tw = p0.sw * 1.24, th = p0.sw * 0.92;
+          ctx.strokeStyle = '#1e293b'; ctx.lineWidth = Math.max(3, p0.sw * 0.14);
+          ctx.beginPath(); ctx.moveTo(p0.sx - tw, p0.sy); ctx.lineTo(p0.sx - tw, p0.sy - th);
+          ctx.lineTo(p0.sx + tw, p0.sy - th); ctx.lineTo(p0.sx + tw, p0.sy); ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.fillRect(p0.sx - tw * 0.5, p0.sy - th + 2, tw * 0.22, Math.max(2, p0.sw * 0.04));
+          ctx.fillRect(p0.sx + tw * 0.28, p0.sy - th + 2, tw * 0.22, Math.max(2, p0.sw * 0.04));
+        } else {
+          // Prédios da Riviera de Mônaco dos 2 lados da rua (janelas + telhado terracota + palmeiras!)
+          const drawBld = (b, side) => {
+            if (!b) return;
+            const bw = p0.sw * (b.w * 0.13);
+            const bh = p0.sw * (b.h * 0.11);
+            if (bw < 4 || bh < 6) return;
+            const bx = side < 0 ? (p0.sx - p0.sw * 1.32 - bw) : (p0.sx + p0.sw * 1.32);
+            const by = p0.sy - bh;
+            ctx.fillStyle = b.col; ctx.fillRect(bx, by, bw, bh);
+            ctx.fillStyle = '#b45309'; ctx.fillRect(bx - 1, by - Math.max(2, bh * 0.06), bw + 2, Math.max(2, bh * 0.06));
+            // Janelas clássicas com sacada
+            ctx.fillStyle = '#1e3a5f';
+            const rows = Math.min(4, Math.max(1, Math.floor(bh / 18)));
+            const cols = 3;
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                ctx.fillRect(bx + bw * (0.14 + c * 0.28), by + bh * (0.14 + r * 0.21), bw * 0.16, bh * 0.12);
+              }
+            }
+            // Toldo vermelho/branco térreo estilo café de Monte Carlo
+            ctx.fillStyle = '#dc2626'; ctx.fillRect(bx, p0.sy - bh * 0.16, bw, Math.max(2, bh * 0.06));
+          };
+          drawBld(s.bL, -1);
+          drawBld(s.bR,  1);
+        }
+      }
+
+      // Fila de objetos da pista + Carros IA com fotos reais!
+      const drawQueue = [];
+      const pushZ = (zVal, xVal, kind, payload) => {
+        let rel = zVal - player.z;
+        if (rel < -TRACK_LEN * 0.5) rel += TRACK_LEN;
+        if (rel > TRACK_LEN * 0.5) rel -= TRACK_LEN;
+        if (rel <= -1 || rel > DRAW_N * SEG_LEN - 8) return;
+        const ni = Math.floor((rel + basePct * SEG_LEN + 2.6) / SEG_LEN);
+        if (ni < 0 || ni >= projList.length) return;
+        const it = projList[ni];
+        const subT = (zVal % SEG_LEN) / SEG_LEN;
+        const sx = it.p0.sx + (it.p1.sx - it.p0.sx) * subT;
+        const sy = it.p0.sy + (it.p1.sy - it.p0.sy) * subT;
+        const sw = it.p0.sw + (it.p1.sw - it.p0.sw) * subT;
+        if (sy > it.clipY + 4 || sy < horY - 4) return;
+        drawQueue.push({ rel, kind, payload, sx: sx + xVal * sw, sy, sw });
+      };
+      aiCars.forEach(ai => pushZ(ai.z, ai.x, 'AI', ai));
+      roadObjects.forEach(ob => { if (ob.type === 'CP' || ob.active) pushZ(ob.z, ob.x, ob.type, ob); });
+      drawQueue.sort((a, b) => b.rel - a.rel);
+
+      drawQueue.forEach(it => {
+        const { kind, payload, sx, sy, sw } = it;
+        if (kind === 'AI') {
+          const isMotoAI = payload.key === 'moto_sport';
+          const img = getVehicleSprite(payload.key, 0);
+          const w = Math.max(14, sw * (isMotoAI ? 0.34 : 0.42)), h = w * (isMotoAI ? 0.96 : 0.56);
+          ctx.save(); ctx.translate(sx, sy - h * 0.44); ctx.rotate(payload.spinAng * Math.PI / 180);
+          ctx.fillStyle = 'rgba(0,0,0,0.35)';
+          ctx.beginPath(); ctx.ellipse(0, h * 0.42, w * 0.40, Math.max(2, h * 0.10), 0, 0, Math.PI * 2); ctx.fill();
+          if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, -w * 0.5, -h * 0.5, w, h);
+          else { ctx.fillStyle = '#e11d48'; ctx.fillRect(-w * 0.5, -h * 0.5, w, h); }
+          ctx.restore();
+        } else if (kind === 'TURBO') {
+          const s = Math.max(10, sw * 0.22), bob = Math.sin(ts * 0.008) * s * 0.18;
+          ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#00f5d4'; ctx.lineWidth = Math.max(1.5, s * 0.1);
+          ctx.fillRect(sx - s * 0.5, sy - s * 1.15 + bob, s, s); ctx.strokeRect(sx - s * 0.5, sy - s * 1.15 + bob, s, s);
+          ctx.fillStyle = '#ffd43b'; ctx.font = `900 ${Math.max(10, Math.round(s * 0.65))}px Segoe UI`; ctx.textAlign = 'center';
+          ctx.fillText('⚡', sx, sy - s * 0.42 + bob);
+        } else if (kind === 'RAMP') {
+          const w = Math.max(18, sw * 0.48), h = w * 0.28;
+          ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(sx - w * 0.5, sy); ctx.lineTo(sx + w * 0.5, sy); ctx.lineTo(sx + w * 0.36, sy - h); ctx.lineTo(sx - w * 0.36, sy - h); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (kind === 'OBS') {
+          const w = Math.max(12, sw * 0.30), h = w * 0.45;
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(sx - w * 0.5, sy - h, w, h);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - w * 0.5, sy - h * 0.65, w, h * 0.28);
+        } else if (kind === 'CP') {
+          const h = Math.max(24, sw * 0.82);
+          ctx.strokeStyle = 'rgba(46,229,157,0.85)'; ctx.lineWidth = Math.max(2, sw * 0.05);
+          ctx.beginPath(); ctx.moveTo(sx - sw, sy); ctx.lineTo(sx - sw, sy - h); ctx.lineTo(sx + sw, sy - h); ctx.lineTo(sx + sw, sy); ctx.stroke();
+        }
+      });
+
+      // Veículo do jogador mais PARA FRENTE / MAIS ALTO no modo vertical (nunca colado na borda de baixo!)
+      const isRealMoto = pSpec.key === 'moto_sport';
+      const pImg = getVehicleSprite(pSpec.key, player.steer);
+      const pw = (isPortrait
+        ? Math.min(W * (isRealMoto ? 0.34 : 0.36), isRealMoto ? 148 : 162)
+        : Math.min(W * (isRealMoto ? 0.20 : 0.25), isRealMoto ? 190 : 225)) * (1 + player.jumpY * 0.06);
+      const ph = pw * (isRealMoto ? 0.96 : 0.56);
+      const baseY = isPortrait ? (H * 0.72) : (H - ph * 0.56 - 24);
+      ctx.fillStyle = 'rgba(0,0,0,0.46)';
+      ctx.beginPath(); ctx.ellipse(W * 0.5 + player.steer * 14, baseY + ph * 0.40, pw * (isRealMoto ? 0.28 : 0.44), 11, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.translate(W * 0.5 + player.steer * 14, baseY - player.jumpY * 26);
+      // Moto real já inclina pelos 5 sprites — só dá um leve balanço extra de suspensão!
+      ctx.rotate(player.steer * (isRealMoto ? 0.05 : (pSpec.kind === 'moto' ? 0.28 : 0.06)));
+      if (pImg && pImg.complete && pImg.naturalWidth > 0) ctx.drawImage(pImg, -pw * 0.5, -ph * 0.5, pw, ph);
+      else { ctx.fillStyle = pSpec.css; ctx.fillRect(-pw * 0.5, -ph * 0.5, pw, ph); }
+      ctx.restore();
+
+      if (isRaining) {
+        ctx.strokeStyle = 'rgba(205,230,255,0.48)'; ctx.lineWidth = 1.3; ctx.beginPath();
+        rainDrops.forEach(d => {
+          d.y = (d.y + dt * 1.45 * d.spd) % 1; d.x = (d.x - dt * 0.12 + 1) % 1;
+          ctx.moveTo(d.x * W, d.y * H); ctx.lineTo(d.x * W - 4, d.y * H + 16);
+        });
+        ctx.stroke();
+      }
+
+      const pos = aiCars.filter(a => a.totalDist > player.totalDist).length + 1;
+      const lv = (window.ApexApp && ApexApp.load().careerLevel) || 1;
+      document.getElementById('hud-pos').innerHTML = `P${pos}<small>/11</small>`;
+      document.getElementById('hud-lap').textContent = totalLaps > 0 ? `VOLTA ${Math.min(player.lap, totalLaps)}/${totalLaps}` : `VOLTA ${player.lap} (LIVRE)`;
+      document.getElementById('hud-time').textContent = 'ATUAL : ' + ApexApp.fmtTime(player.lapTime);
+      document.getElementById('hud-best').textContent = 'MELHOR: ' + ApexApp.fmtTime(player.bestLap);
+      document.getElementById('corner-pill').textContent = `🇲🇨 MÔNACO • ${baseSeg.name}`;
+      document.getElementById('timer-pill').textContent = totalLaps > 0
+        ? `⏱️ ${player.timeLeft.toFixed(1)}s • ⭐NV.${lv} ${dCfg.label}`
+        : `🎥 LIVRE • ⭐NV.${lv} • +${player.bonusCoins} 🪙`;
+      document.getElementById('alert-txt').textContent = player.msgT > 0 ? player.msg : (player.turboT > 0 ? `⚡ TURBO (${player.turboT.toFixed(1)}s)!` : '');
+      const kmh = Math.round(player.speed * 3.6);
+      document.getElementById('hud-kmh').textContent = String(kmh);
+      document.getElementById('hud-gear').textContent = String(Math.max(1, Math.min(7, Math.floor(kmh / 48) + 1)));
+      const hp = Math.max(0, Math.round(100 - player.damage));
+      document.getElementById('bar-hp').style.width = hp + '%';
+      document.getElementById('bar-hp').style.background = hp > 60 ? '#2ee59d' : (hp > 30 ? '#ffd43b' : '#ff3b5c');
+      document.getElementById('txt-hp').textContent = `CHASSI ${hp}%`;
+      document.getElementById('bar-ers').style.width = Math.round(player.ers) + '%';
+    }
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
