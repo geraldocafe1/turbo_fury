@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Turbo Fury 3D — Circuito de Mônaco (Fotos Reais)</title>
+  <title>Moto Fury GP — Vale-Tudo de Motos em Mônaco</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #10203a; color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
@@ -11,7 +11,7 @@
 
     .top-actions {
       position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 20;
-      display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center;
     }
     .btn {
       padding: 7px 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22);
@@ -21,14 +21,31 @@
     .btn.hub { color: #ffd43b; border-color: rgba(255,212,59,0.5); }
     .btn.exit { background: rgba(185,28,28,0.58); border-color: rgba(248,113,113,0.65); color: #fecaca; }
 
+    .moto-dots {
+      display: flex; gap: 5px; align-items: center; padding: 4px 7px; border-radius: 10px;
+      background: rgba(10, 15, 28, 0.84); border: 1px solid rgba(255,255,255,0.22); backdrop-filter: blur(8px);
+    }
+    .moto-dot {
+      width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
+      cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s;
+    }
+    .moto-dot.active {
+      border-color: #ffffff; transform: scale(1.18); box-shadow: 0 0 10px rgba(255,255,255,0.85);
+    }
+
     .hud-tl {
       position: fixed; top: max(8px, env(safe-area-inset-top)); left: 8px; z-index: 15;
       background: rgba(10, 15, 28, 0.78); border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 14px; padding: 8px 12px; min-width: 175px; backdrop-filter: blur(8px);
+      border-radius: 14px; padding: 8px 12px; min-width: 185px; backdrop-filter: blur(8px);
     }
     .pos { font-size: 24px; font-weight: 900; color: #ffd43b; line-height: 1; }
     .pos small { font-size: 12px; color: #94a3b8; }
     .meta { font-size: 11px; color: #cbd5e1; margin-top: 3px; font-family: Consolas, monospace; }
+    .ko-badge {
+      display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(234, 88, 12, 0.28); border: 1px solid rgba(251, 146, 60, 0.7);
+      color: #fdba74; font-size: 11px; font-weight: 900;
+    }
 
     .corner-top {
       position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
@@ -36,26 +53,26 @@
     }
     .corner-pill {
       padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 800;
-      background: rgba(10, 15, 28, 0.82); border: 1.5px solid rgba(239, 68, 68, 0.7); white-space: nowrap;
+      background: rgba(10, 15, 28, 0.82); border: 1.5px solid rgba(239, 68, 68, 0.75); white-space: nowrap;
     }
     .timer-pill {
       display: inline-block; margin-top: 3px; padding: 3px 11px; border-radius: 999px;
       background: rgba(10, 15, 28, 0.80); border: 1px solid rgba(255,212,59,0.55);
       color: #ffd43b; font-size: 11px; font-weight: 900; font-family: Consolas, monospace;
     }
-    .alert-txt { margin-top: 3px; font-size: 11px; font-weight: 800; color: #00f5d4; text-shadow: 0 2px 6px #000; }
+    .alert-txt { margin-top: 3px; font-size: 12px; font-weight: 900; color: #fde047; text-shadow: 0 2px 8px #000; }
 
     .telem {
       position: fixed; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 15;
       background: rgba(10, 15, 28, 0.80); border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 14px; padding: 9px 13px; min-width: 190px; backdrop-filter: blur(8px);
+      border-radius: 14px; padding: 9px 13px; min-width: 195px; backdrop-filter: blur(8px);
     }
     .t-row { display: flex; justify-content: space-between; align-items: baseline; }
     .gear { font-size: 30px; font-weight: 900; color: #ffd43b; }
     .kmh { font-size: 30px; font-weight: 900; font-family: Consolas, monospace; }
     .bar-bg { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.14); overflow: hidden; margin-top: 5px; }
     .bar-fg { height: 100%; border-radius: 99px; background: #2ee59d; transition: width .06s; }
-    .t-sub { display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1; font-weight: 700; margin-top: 4px; }
+    .t-sub { display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1; font-weight: 700; margin-top: 4px; gap: 8px; }
 
     #steer-pill {
       position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
@@ -69,16 +86,38 @@
       transform: translate(-50%, -50%); background: radial-gradient(circle, #fff 20%, #38bdf8 85%);
       box-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
     }
-    #float-turbo {
+
+    /* Botões de combate Vale-Tudo (Chute Esquerdo, Chute Direito e Turbo) */
+    .combat-dock {
       position: fixed; left: 10px; bottom: max(10px, env(safe-area-inset-bottom));
-      z-index: 26; width: 46px; height: 46px; border-radius: 50%;
-      border: 2px solid rgba(0, 245, 212, 0.75); background: rgba(14, 116, 144, 0.68);
-      color: #fff; font-weight: 900; font-size: 9px; line-height: 1.05;
-      display: none; align-items: center; justify-content: center; flex-direction: column;
-      backdrop-filter: blur(5px); touch-action: none;
+      z-index: 26; display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
     }
-    #float-turbo.show { display: flex; }
-    #float-turbo.on { transform: scale(0.92); background: rgba(0, 245, 212, 0.78); color: #081020; }
+    .kick-row { display: flex; gap: 8px; }
+    .act-btn {
+      width: 52px; height: 52px; border-radius: 50%;
+      border: 2px solid rgba(251, 146, 60, 0.85);
+      background: linear-gradient(145deg, rgba(185, 28, 28, 0.82), rgba(234, 88, 12, 0.82));
+      color: #fff; font-weight: 900; font-size: 10px; line-height: 1.05;
+      display: flex; align-items: center; justify-content: center; flex-direction: column;
+      backdrop-filter: blur(5px); touch-action: none; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s, box-shadow 0.12s, border-color 0.12s;
+    }
+    .act-btn:active, .act-btn.on { transform: scale(0.90); filter: brightness(1.25); }
+    .act-btn.ready {
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.95), 0 0 28px rgba(239, 68, 68, 0.8);
+      animation: kickPulse 0.45s ease-in-out infinite alternate;
+    }
+    @keyframes kickPulse {
+      from { transform: scale(1.0); }
+      to   { transform: scale(1.10); }
+    }
+    #float-turbo {
+      border-color: rgba(0, 245, 212, 0.80);
+      background: rgba(14, 116, 144, 0.74);
+    }
+    #float-turbo.on { background: rgba(0, 245, 212, 0.85); color: #081020; }
 
     #btn-quick-c {
       position: fixed; top: 6px; right: 6px; z-index: 28;
@@ -89,11 +128,12 @@
     }
     #quick-drawer {
       position: fixed; top: 44px; right: 6px; z-index: 32;
-      display: none; flex-direction: column; gap: 6px; padding: 8px;
-      background: rgba(10, 15, 28, 0.94); border: 1px solid rgba(255,255,255,0.22);
-      border-radius: 12px; backdrop-filter: blur(10px);
+      display: none; flex-direction: column; gap: 6px; padding: 9px;
+      background: rgba(10, 15, 28, 0.95); border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 12px; backdrop-filter: blur(10px); min-width: 185px;
     }
     #quick-drawer.open { display: flex; }
+    .qd-label { font-size: 10px; font-weight: 900; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; }
 
     #finish-box {
       position: fixed; inset: 0; z-index: 30; display: none; align-items: flex-end; justify-content: center;
@@ -112,15 +152,15 @@
     @media (pointer: coarse), (max-width: 920px), (max-height: 540px) {
       .top-actions { display: none !important; }
       #btn-quick-c { display: flex; }
-      .hud-tl { top: 5px; left: 5px; opacity: 0.78; transform: scale(0.56); transform-origin: top left; }
-      .corner-top { top: 4px; opacity: 0.84; transform: translateX(-50%) scale(0.62); transform-origin: top center; }
-      .telem { bottom: 5px; right: 5px; opacity: 0.78; transform: scale(0.52); transform-origin: bottom right; }
+      .hud-tl { top: 5px; left: 5px; opacity: 0.82; transform: scale(0.58); transform-origin: top left; }
+      .corner-top { top: 4px; opacity: 0.88; transform: translateX(-50%) scale(0.64); transform-origin: top center; }
+      .telem { bottom: 5px; right: 5px; opacity: 0.82; transform: scale(0.54); transform-origin: bottom right; }
     }
     @media (max-height: 480px) {
-      .hud-tl { transform: scale(0.46); }
+      .hud-tl { transform: scale(0.48); }
       .corner-pill { display: none; }
-      .telem { transform: scale(0.44); }
-      #float-turbo { width: 42px; height: 42px; opacity: 0.65; }
+      .telem { transform: scale(0.45); }
+      .act-btn { width: 44px; height: 44px; font-size: 9px; }
     }
   </style>
 </head>
@@ -134,18 +174,20 @@
     </div>
     <div class="meta" id="hud-time">ATUAL : 0:00.000</div>
     <div class="meta" style="color:#c084fc" id="hud-best">MELHOR: --:--.---</div>
+    <div class="ko-badge" id="hud-ko">🦵 DERRUBADOS: 0</div>
   </div>
 
   <div class="corner-top">
-    <div class="corner-pill" id="corner-pill">🇲🇨 GP DE MÔNACO • STE. DÉVOTE</div>
+    <div class="corner-pill" id="corner-pill">🏍️ MOTO FURY GP • VALE-TUDO</div>
     <div class="timer-pill" id="timer-pill">⏱️ 66.0s • ⭐NV.1 MÉDIO</div>
     <div class="alert-txt" id="alert-txt"></div>
   </div>
 
-  <button id="btn-quick-c" title="Menu / Sair">⚙️</button>
+  <button id="btn-quick-c" title="Menu / Escolher Moto / Sair">⚙️</button>
   <div id="quick-drawer">
-    <button class="btn" id="qd-moto" style="background:rgba(220,38,38,0.65);border-color:rgba(255,212,59,0.7);color:#ffd43b;">🏍️ Usar Moto GP</button>
-    <button class="btn" id="qd-veh">🚗 Trocar Veículo</button>
+    <div class="qd-label">🏍️ Cor da Supermoto</div>
+    <div class="moto-dots" id="qd-dots" style="justify-content:space-between"></div>
+    <button class="btn" id="qd-moto">🏍️ Próxima Moto (V)</button>
     <button class="btn" id="qd-diff">🟡 Dificuldade</button>
     <button class="btn" id="qd-weather">☀️ Sol / Chuva</button>
     <button class="btn" id="qd-restart">↻ Reiniciar</button>
@@ -153,8 +195,8 @@
   </div>
 
   <div class="top-actions">
-    <button class="btn" id="btn-moto" style="background:rgba(220,38,38,0.65);border-color:rgba(255,212,59,0.6);" title="Escolher Moto GP">🏍️ Moto</button>
-    <button class="btn" id="btn-veh" title="Trocar Veículo (V)">🚗 Veículo</button>
+    <div class="moto-dots" id="top-dots" title="Escolher Cor da Moto (1-5)"></div>
+    <button class="btn" id="btn-moto" title="Trocar Cor da Moto (V)">🏍️ Moto</button>
     <button class="btn" id="btn-diff" title="Dificuldade">🟡</button>
     <button class="btn" id="btn-weather" title="Sol / Chuva (T)">☀️</button>
     <button class="btn" id="btn-fs" title="Tela Cheia (F11/F)">⛶</button>
@@ -169,17 +211,25 @@
     <div class="bar-bg"><div class="bar-fg" id="bar-hp" style="width:100%"></div></div>
     <div class="bar-bg"><div class="bar-fg" id="bar-ers" style="width:100%;background:#ffd43b"></div></div>
     <div class="t-sub">
-      <span id="txt-hp">CHASSI 100%</span>
-      <span>🇲🇨 MÔNACO GP</span>
+      <span id="txt-hp">MOTO 100%</span>
+      <span id="txt-moto">🏍️ FURY RED</span>
     </div>
   </div>
 
   <div id="steer-pill"><div id="steer-knob"></div></div>
-  <button id="float-turbo">⚡<br>TURBO</button>
+
+  <!-- Controles de Combate Vale-Tudo: Chute Esquerda (Q/Z), Chute Direita (E/X) e Turbo (Espaço) -->
+  <div class="combat-dock" id="combat-dock">
+    <div class="kick-row">
+      <button class="act-btn" id="btn-kick-l" title="Chute Esquerda (Q ou Z)">🦵⬅️<br>ESQ</button>
+      <button class="act-btn" id="btn-kick-r" title="Chute Direita (E ou X)">➡️🦵<br>DIR</button>
+    </div>
+    <button class="act-btn" id="float-turbo" title="Turbo Nitro (Espaço)">⚡<br>TURBO</button>
+  </div>
 
   <div id="finish-box">
     <div class="f-card">
-      <h2 id="fin-title">🏆 CAMPEÃO EM MÔNACO!</h2>
+      <h2 id="fin-title">🏆 CAMPEÃO DO MOTO FURY GP!</h2>
       <p id="fin-info">Melhor Volta: --:--.---</p>
       <div class="f-btns">
         <button class="btn" style="background:#16a34a" id="btn-again">🔄 Correr de Novo</button>
@@ -205,47 +255,132 @@
     window.addEventListener('resize', resize);
     resize();
 
+    // Efeitos sonoros sintéticos offline (Chute, Queda/Rolamento, Turbo)
+    let actx = null;
+    function playSfx(kind) {
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const now = actx.currentTime;
+        const osc = actx.createOscillator();
+        const gain = actx.createGain();
+        osc.connect(gain); gain.connect(actx.destination);
+        if (kind === 'kick') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.12);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now); osc.stop(now + 0.15);
+        } else if (kind === 'ko') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(170, now);
+          osc.frequency.exponentialRampToValueAtTime(36, now + 0.34);
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.start(now); osc.stop(now + 0.38);
+        } else if (kind === 'hit') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(130, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.22);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now); osc.stop(now + 0.25);
+        }
+      } catch (_) {}
+    }
+
+    // 5 SUPERMOTOS EXCLUSIVAS — UMA DE CADA COR (100% CORRIDA DE MOTO VALE-TUDO!)
+    const MOTOS = [
+      { key: 'moto_sport',  name: 'Fury Red R1',      short: 'FURY RED',   emoji: '🔴', css: '#dc2626', topKmh: 344, accel: 1.15, brake: 1.14, grip: 1.14 },
+      { key: 'moto_blue',   name: 'Cobalt Blue GSX',  short: 'BLUE GSX',   emoji: '🔵', css: '#2563eb', topKmh: 350, accel: 1.12, brake: 1.10, grip: 1.12 },
+      { key: 'moto_yellow', name: 'Gold Thunder V4',  short: 'GOLD V4',    emoji: '🟡', css: '#eab308', topKmh: 342, accel: 1.14, brake: 1.16, grip: 1.18 },
+      { key: 'moto_green',  name: 'Venom Green ZX',   short: 'VENOM ZX',   emoji: '🟢', css: '#16a34a', topKmh: 346, accel: 1.19, brake: 1.12, grip: 1.13 },
+      { key: 'moto_orange', name: 'Blaze Orange GP',  short: 'BLAZE GP',   emoji: '🟠', css: '#ea580c', topKmh: 348, accel: 1.16, brake: 1.18, grip: 1.15 }
+    ];
+
     const DIFFS = {
-      FACIL:   { label: '🟢 FÁCIL',   ai: 0.84, obs: 10, turbo: 14, ramp: 7, timeBonus: 18, startT: 78, mult: 1.0 },
-      MEDIO:   { label: '🟡 MÉDIO',   ai: 0.96, obs: 16, turbo: 12, ramp: 8, timeBonus: 14, startT: 66, mult: 1.3 },
-      DIFICIL: { label: '🟠 DIFÍCIL', ai: 1.06, obs: 22, turbo: 11, ramp: 9, timeBonus: 11, startT: 58, mult: 1.7 },
-      EXTREMO: { label: '🔴 EXTREMO', ai: 1.15, obs: 28, turbo: 10, ramp: 10, timeBonus: 9, startT: 52, mult: 2.2 }
+      FACIL:   { label: '🟢 FÁCIL',   ai: 0.84, obs: 10, turbo: 14, ramp: 7, timeBonus: 18, startT: 78, mult: 1.0, aggro: 0.35 },
+      MEDIO:   { label: '🟡 MÉDIO',   ai: 0.96, obs: 16, turbo: 12, ramp: 8, timeBonus: 14, startT: 66, mult: 1.3, aggro: 0.55 },
+      DIFICIL: { label: '🟠 DIFÍCIL', ai: 1.06, obs: 22, turbo: 11, ramp: 9, timeBonus: 11, startT: 58, mult: 1.7, aggro: 0.75 },
+      EXTREMO: { label: '🔴 EXTREMO', ai: 1.15, obs: 28, turbo: 10, ramp: 10, timeBonus: 9, startT: 52, mult: 2.2, aggro: 0.95 }
     };
 
     const qp = new URLSearchParams(location.search);
     const prof = ApexApp.load();
-    let carId = qp.has('car') ? Math.max(0, Math.min(ApexApp.CARS.length - 1, parseInt(qp.get('car'), 10) || 0)) : prof.carId;
-    let pSpec = ApexApp.CARS[carId] || ApexApp.CARS[0];
+    let motoIdx = 0;
+    try {
+      const savedMoto = parseInt(localStorage.getItem('moto_fury_gp_color') || '0', 10);
+      if (!isNaN(savedMoto)) motoIdx = ((savedMoto % MOTOS.length) + MOTOS.length) % MOTOS.length;
+    } catch (_) {}
+    if (qp.has('moto')) {
+      const m = parseInt(qp.get('moto'), 10);
+      if (!isNaN(m)) motoIdx = ((m % MOTOS.length) + MOTOS.length) % MOTOS.length;
+    }
+    let pSpec = MOTOS[motoIdx];
     let diffKey = (qp.has('diff') && DIFFS[qp.get('diff')]) ? qp.get('diff') : (prof.difficulty || 'MEDIO');
     const totalLaps = qp.has('laps') ? (parseInt(qp.get('laps'), 10) || 0) : prof.laps;
-    // Padrão em Mônaco = ENSOLARADO NA RIVIERA! (Chuva opcional pelo botão ☀️/🌧️)
     let isRaining = false;
 
-    const sprites = {};
-    ApexApp.CARS.forEach(c => {
-      const img = new Image();
-      img.src = `../assets/cars/${c.key}_rear.png`;
-      sprites[c.key] = img;
-    });
-    // 5 ângulos reais da Moto GP Vermelha (inclinando esquerda/direita em tempo real!)
+    // Carrega 10 sprites por cor (5 ângulos de inclinação + chute esq/dir + 3 frames piloto voando/rolando!) = 50 sprites!
     const motoFrames = {};
-    ['l2', 'l1', 'rear', 'r1', 'r2'].forEach(ang => {
-      const im = new Image();
-      im.src = `../assets/cars/moto_sport_${ang}.png`;
-      motoFrames[ang] = im;
+    MOTOS.forEach(m => {
+      motoFrames[m.key] = {};
+      ['l2', 'l1', 'rear', 'r1', 'r2', 'kick_l', 'kick_r', 'fall1', 'fall2', 'fall3'].forEach(ang => {
+        const im = new Image();
+        im.src = `../assets/cars/${m.key}_${ang}.png`;
+        motoFrames[m.key][ang] = im;
+      });
     });
-    function getVehicleSprite(key, steerVal) {
-      if (key === 'moto_sport') {
-        if (steerVal < -0.52) return motoFrames.l2;
-        if (steerVal < -0.16) return motoFrames.l1;
-        if (steerVal > 0.52) return motoFrames.r2;
-        if (steerVal > 0.16) return motoFrames.r1;
-        return motoFrames.rear;
-      }
-      return sprites[key];
+
+    function getMotoSprite(key, steerVal, kickDir) {
+      const set = motoFrames[key] || motoFrames.moto_sport;
+      if (kickDir < 0) return set.kick_l;
+      if (kickDir > 0) return set.kick_r;
+      if (steerVal < -0.52) return set.l2;
+      if (steerVal < -0.16) return set.l1;
+      if (steerVal > 0.52) return set.r2;
+      if (steerVal > 0.16) return set.r1;
+      return set.rear;
     }
 
-    // Circuito Urbano de Mônaco (Monte Carlo GP) com Túnel, Cassino, Porto de Iates e Prédios dos 2 Lados!
+    function getFallSprite(key, phase) {
+      const set = motoFrames[key] || motoFrames.moto_sport;
+      if (phase === 1) return set.fall1;
+      if (phase === 2) return set.fall2;
+      return set.fall3;
+    }
+
+    // Seletores rápidos das 5 cores de moto
+    function renderMotoDots() {
+      ['top-dots', 'qd-dots'].forEach(id => {
+        const box = document.getElementById(id);
+        box.innerHTML = '';
+        MOTOS.forEach((m, idx) => {
+          const b = document.createElement('button');
+          b.className = 'moto-dot' + (idx === motoIdx ? ' active' : '');
+          b.style.background = m.css;
+          b.title = m.name;
+          b.onclick = () => {
+            selectMoto(idx);
+            if (id === 'qd-dots') document.getElementById('quick-drawer').classList.remove('open');
+          };
+          box.appendChild(b);
+        });
+      });
+      document.getElementById('txt-moto').textContent = `🏍️ ${pSpec.short}`;
+    }
+
+    function selectMoto(newIdx) {
+      motoIdx = ((newIdx % MOTOS.length) + MOTOS.length) % MOTOS.length;
+      pSpec = MOTOS[motoIdx];
+      try { localStorage.setItem('moto_fury_gp_color', String(motoIdx)); } catch (_) {}
+      renderMotoDots();
+      if (player) { player.msg = `${pSpec.emoji} MOTO: ${pSpec.name.toUpperCase()}`; player.msgT = 1.8; }
+    }
+    renderMotoDots();
+
+    // Circuito Urbano de Mônaco (Monte Carlo GP)
     const SEG_LEN = 3.0;
     const ROAD_HW = 7.8;
     let SEGMENTS = [], totalSegs = 0, TRACK_LEN = 0;
@@ -276,8 +411,8 @@
           curY += slope * 0.42;
           SEGMENTS.push({
             idx, curv, y0, y1: curY, name, tunnel,
-            bL: (idx % 6 === 0) ? { h: 14 + ((idx * 7) % 16), w: 9 + (idx % 5), col: MONACO_PAL[idx % MONACO_PAL.length], palm: (idx % 12 === 0) } : null,
-            bR: (idx % 6 === 3) ? { h: 14 + ((idx * 11) % 16), w: 9 + ((idx + 2) % 5), col: MONACO_PAL[(idx + 3) % MONACO_PAL.length], palm: (idx % 12 === 9) } : null
+            bL: (idx % 6 === 0) ? { h: 14 + ((idx * 7) % 16), w: 9 + (idx % 5), col: MONACO_PAL[idx % MONACO_PAL.length] } : null,
+            bR: (idx % 6 === 3) ? { h: 14 + ((idx * 11) % 16), w: 9 + ((idx + 2) % 5), col: MONACO_PAL[(idx + 3) % MONACO_PAL.length] } : null
           });
         }
       });
@@ -299,11 +434,59 @@
       document.getElementById('btn-diff').textContent = d.label.split(' ')[0];
     }
 
+    // Partículas de faísca e poeira para chutes e quedas!
+    let sparks = [];
+    function spawnSparks(sx, sy, count, dir) {
+      for (let i = 0; i < count; i++) {
+        sparks.push({
+          x: sx + (Math.random() - 0.5) * 16,
+          y: sy + (Math.random() - 0.5) * 14,
+          vx: (dir || (Math.random() - 0.5) * 2) * (120 + Math.random() * 240) + (Math.random() - 0.5) * 140,
+          vy: -60 - Math.random() * 190,
+          life: 0.25 + Math.random() * 0.42,
+          maxLife: 0.65,
+          size: 3 + Math.random() * 4,
+          col: ['#fde047', '#fb923c', '#ffffff', '#f87171', '#d6d3d1'][i % 5]
+        });
+      }
+    }
+
+    // Dispara o CHUTE LATERAL (-1 esquerda, +1 direita, 0 automático no rival mais próximo!)
+    function triggerKick(reqDir) {
+      if (finished || !player || player.kickCd > 0 || player.spillT > 0) return;
+      let dir = reqDir;
+      if (dir === 0) {
+        // Auto-mira no rival mais próximo ao lado
+        let bestAi = null, bestD = 999;
+        aiMotos.forEach(ai => {
+          if (ai.crashed) return;
+          let dz = ai.z - player.z;
+          if (dz > TRACK_LEN * 0.5) dz -= TRACK_LEN;
+          if (dz < -TRACK_LEN * 0.5) dz += TRACK_LEN;
+          const dist = Math.hypot(dz * 0.35, (ai.x - player.x) * 4);
+          if (Math.abs(dz) < 7.5 && Math.abs(ai.x - player.x) < 0.85 && dist < bestD) {
+            bestD = dist; bestAi = ai;
+          }
+        });
+        dir = bestAi ? (bestAi.x >= player.x ? 1 : -1) : (player.steer < -0.1 ? -1 : 1);
+      }
+      player.kickDir = dir;
+      player.kickT = 0.36;
+      player.kickCd = 0.42;
+      player.kickHitDone = false;
+      playSfx('kick');
+    }
+
     const keys = {};
     window.addEventListener('keydown', e => {
       if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
       keys[e.code] = true;
+      if ((e.code === 'KeyQ' || e.code === 'KeyZ') && !e.repeat) triggerKick(-1);
+      if ((e.code === 'KeyE' || e.code === 'KeyX') && !e.repeat) triggerKick(1);
+      if ((e.code === 'KeyK' || e.code === 'KeyC') && !e.repeat) triggerKick(0);
       if (e.code === 'KeyT' && !e.repeat) toggleRain();
+      if (e.code === 'KeyV' && !e.repeat) selectMoto(motoIdx + 1);
+      if (e.code >= 'Digit1' && e.code <= 'Digit5' && !e.repeat) selectMoto(parseInt(e.code.slice(5), 10) - 1);
       if ((e.code === 'KeyF' || e.code === 'F11') && !e.repeat) { e.preventDefault(); toggleFS(); }
     }, { passive: false });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -323,11 +506,13 @@
       else document.exitFullscreen?.().catch(() => {});
     }
 
-    // Toque livre estilo Arcade (segure na tela p/ acelerar + deslize p/ virar!)
+    // Toque livre estilo Arcade + Botões de Chute Esquerda/Direita e Turbo!
     const floatTurbo = document.getElementById('float-turbo');
+    const btnKickL = document.getElementById('btn-kick-l');
+    const btnKickR = document.getElementById('btn-kick-r');
+    const combatDock = document.getElementById('combat-dock');
     const steerPill = document.getElementById('steer-pill');
     const steerKnob = document.getElementById('steer-knob');
-    const isTouchDev = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     let touchSteerId = null, touchSteerActive = false, touchAnchorX = 0, touchSteerVal = 0, touchTurboHeld = false;
 
     canvas.addEventListener('touchstart', e => {
@@ -368,28 +553,36 @@
     canvas.addEventListener('touchend', endFreeTouch, { passive: false });
     canvas.addEventListener('touchcancel', endFreeTouch, { passive: false });
 
-    floatTurbo.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); touchTurboHeld = true; floatTurbo.classList.add('on'); }, { passive: false });
-    const endFT = e => { e.preventDefault(); e.stopPropagation(); touchTurboHeld = false; floatTurbo.classList.remove('on'); };
-    floatTurbo.addEventListener('touchend', endFT, { passive: false });
-    floatTurbo.addEventListener('touchcancel', endFT, { passive: false });
-
-    function selectVehicle(newId) {
-      carId = ((newId % ApexApp.CARS.length) + ApexApp.CARS.length) % ApexApp.CARS.length;
-      pSpec = ApexApp.CARS[carId] || ApexApp.CARS[0];
-      ApexApp.update({ carId });
-      if (player) { player.msg = `🏁 VEÍCULO: ${pSpec.name}`; player.msgT = 1.6; }
+    function bindKickBtn(el, dir) {
+      const fire = e => { e.preventDefault(); e.stopPropagation(); el.classList.add('on'); triggerKick(dir); };
+      const up = e => { e.preventDefault(); e.stopPropagation(); el.classList.remove('on'); };
+      el.addEventListener('touchstart', fire, { passive: false });
+      el.addEventListener('touchend', up, { passive: false });
+      el.addEventListener('touchcancel', up, { passive: false });
+      el.addEventListener('mousedown', fire);
+      el.addEventListener('mouseup', up);
+      el.addEventListener('mouseleave', () => el.classList.remove('on'));
     }
+    bindKickBtn(btnKickL, -1);
+    bindKickBtn(btnKickR,  1);
+
+    const startTurbo = e => { e.preventDefault(); e.stopPropagation(); touchTurboHeld = true; floatTurbo.classList.add('on'); };
+    const endTurbo = e => { e.preventDefault(); e.stopPropagation(); touchTurboHeld = false; floatTurbo.classList.remove('on'); };
+    floatTurbo.addEventListener('touchstart', startTurbo, { passive: false });
+    floatTurbo.addEventListener('touchend', endTurbo, { passive: false });
+    floatTurbo.addEventListener('touchcancel', endTurbo, { passive: false });
+    floatTurbo.addEventListener('mousedown', startTurbo);
+    floatTurbo.addEventListener('mouseup', endTurbo);
+    floatTurbo.addEventListener('mouseleave', () => { touchTurboHeld = false; floatTurbo.classList.remove('on'); });
 
     const qDrawer = document.getElementById('quick-drawer');
     document.getElementById('btn-quick-c').onclick = () => { qDrawer.classList.toggle('open'); };
-    document.getElementById('qd-moto').onclick = () => { qDrawer.classList.remove('open'); selectVehicle(8); };
-    document.getElementById('qd-veh').onclick = () => { qDrawer.classList.remove('open'); selectVehicle(carId + 1); };
+    document.getElementById('qd-moto').onclick = () => { qDrawer.classList.remove('open'); selectMoto(motoIdx + 1); };
     document.getElementById('qd-diff').onclick = () => { qDrawer.classList.remove('open'); cycleDiff(); };
     document.getElementById('qd-weather').onclick = () => { qDrawer.classList.remove('open'); toggleRain(); };
     document.getElementById('qd-restart').onclick = () => { qDrawer.classList.remove('open'); resetRace(); };
     document.getElementById('qd-hub').onclick = () => { location.href = '../index.html'; };
-    document.getElementById('btn-moto').onclick = () => selectVehicle(8);
-    document.getElementById('btn-veh').onclick = () => selectVehicle(carId + 1);
+    document.getElementById('btn-moto').onclick = () => selectMoto(motoIdx + 1);
     document.getElementById('btn-diff').onclick = cycleDiff;
     document.getElementById('btn-weather').onclick = toggleRain;
     document.getElementById('btn-fs').onclick = toggleFS;
@@ -397,38 +590,84 @@
     document.getElementById('btn-fin-hub').onclick = () => { location.href = '../index.html'; };
 
     let finished = false, podiumStandings = [];
-    let player, aiCars;
+    let player, aiMotos;
     const rainDrops = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), spd: 0.7 + Math.random() * 0.7 }));
     const confetti = Array.from({ length: 90 }, (_, i) => ({ x: Math.random(), y: Math.random(), vy: 0.25 + Math.random() * 0.35, col: ['#ffd43b','#00f5d4','#ff3b5c','#38bdf8','#2ee59d'][i % 5] }));
 
     function resetRace() {
       finished = false;
+      sparks = [];
       buildMonacoTrack();
-      floatTurbo.classList.toggle('show', isTouchDev);
+      combatDock.style.display = 'flex';
       document.getElementById('finish-box').classList.remove('show');
       const d = DIFFS[diffKey] || DIFFS.MEDIO;
       const prog = window.ApexApp ? ApexApp.getProgressiveDifficulty() : null;
       const aiFactor = prog ? prog.aiMult : d.ai;
-      player = { z: 12, x: -0.25, speed: 0, steer: 0, ers: 100, damage: 0, hitCd: 0, shake: 0, lap: 1, lapTime: 0, bestLap: null, totalDist: 0, msg: '', msgT: 0, jumpY: 0, jumpVy: 0, turboT: 0, bonusCoins: 0, timeLeft: d.startT };
-      aiCars = [];
-      const names = ['SENNA','LECLERC','VERST','HAMIL','NORRI','PIAST','ALONS','RUSSE','SAINZ','PROST'];
+      player = {
+        z: 12, x: -0.25, speed: 0, steer: 0, ers: 100, damage: 0, hitCd: 0, shake: 0,
+        lap: 1, lapTime: 0, bestLap: null, totalDist: 0,
+        msg: `🦵 VALE-TUDO! CHUTE RIVAIS (Q/E ou 🦵⬅️/➡️🦵)`, msgT: 2.6,
+        jumpY: 0, jumpVy: 0, turboT: 0, bonusCoins: 0, timeLeft: d.startT,
+        kickDir: 0, kickT: 0, kickCd: 0, kickHitDone: false, knockdowns: 0,
+        spillT: 0, spillDir: 1, spillSpin: 0, flashT: 0
+      };
+      aiMotos = [];
+      const names = ['ROSSI','MARQUEZ','BAGNAIA','QUARTAR','LORENZO','STONER','DOOHAN','PEDROSA','BARROS','AGOSTIN'];
       for (let i = 0; i < 10; i++) {
-        const c = ApexApp.CARS[(i + 1) % ApexApp.CARS.length];
-        const z0 = 28 + i * 24;
-        aiCars.push({ name: names[i], key: c.key, z: z0, x: (i % 2 === 0 ? -0.42 : 0.42), speed: 30, skill: (0.82 + i * 0.015) * aiFactor, totalDist: z0 - 12, spinT: 0, spinAng: 0 });
+        const m = MOTOS[(i + 1) % MOTOS.length];
+        const z0 = 28 + i * 23;
+        aiMotos.push({
+          name: names[i], key: m.key, z: z0, x: (i % 2 === 0 ? -0.44 : 0.44),
+          speed: 32, lean: 0, skill: (0.82 + i * 0.015) * aiFactor,
+          totalDist: z0 - 12, spinT: 0, spinAng: 0,
+          kickDir: 0, kickT: 0, kickCd: 1.5 + Math.random() * 2,
+          // Estado de queda + piloto saindo rolando!
+          crashed: false, crashT: 0, crashElapsed: 0, crashDir: 1,
+          bikeTilt: 0, bikeVx: 0,
+          riderX: 0, riderZ: 0, riderY: 0, riderVy: 0, riderVx: 0, riderVz: 0, riderSpin: 0
+        });
       }
     }
     document.getElementById('btn-again').onclick = resetRace;
     resetRace();
 
+    function knockdownAI(ai, dir) {
+      ai.crashed = true;
+      ai.crashT = 3.8;
+      ai.crashElapsed = 0;
+      ai.crashDir = dir;
+      ai.bikeTilt = dir * 18;
+      ai.bikeVx = dir * 0.85;
+      // Piloto voa para fora da moto e sai rolando pelo asfalto!
+      ai.riderX = ai.x + dir * 0.14;
+      ai.riderZ = ai.z + 0.6;
+      ai.riderY = 0.45;
+      ai.riderVy = 8.2;
+      ai.riderVx = dir * 1.35;
+      ai.riderVz = Math.max(18, ai.speed * 0.72);
+      ai.riderSpin = 0;
+      ai.speed = Math.max(16, ai.speed * 0.68);
+      ai.kickT = 0; ai.kickDir = 0;
+
+      player.knockdowns++;
+      player.bonusCoins += 120;
+      player.ers = Math.min(100, player.ers + 28);
+      player.speed = Math.min((pSpec.topKmh / 3.6) * 1.15, player.speed + 9.5);
+      player.shake = 0.55;
+      player.flashT = 0.16;
+      player.msg = `🦵💥 ${ai.name} DERRUBADO! PILOTO ROLANDO! (+120 🪙)`;
+      player.msgT = 2.0;
+      playSfx('ko');
+    }
+
     function endRace(timeout) {
       finished = true;
       touchSteerActive = false; touchSteerId = null; touchSteerVal = 0; touchTurboHeld = false;
       steerPill.classList.remove('active');
-      floatTurbo.classList.remove('show');
+      combatDock.style.display = 'none';
       const pName = (window.ApexApp && ApexApp.load().playerName) || 'PILOTO';
       const arr = [{ name: pName, key: pSpec.key, dist: player.totalDist, isP: true }];
-      aiCars.forEach(a => arr.push({ name: a.name, key: a.key, dist: a.totalDist, isP: false }));
+      aiMotos.forEach(a => arr.push({ name: a.name, key: a.key, dist: a.totalDist, isP: false }));
       arr.sort((a, b) => b.dist - a.dist);
       podiumStandings = arr.slice(0, 3);
       const pos = arr.findIndex(x => x.isP) + 1;
@@ -437,14 +676,16 @@
       if (player.bestLap) ApexApp.recordLap('classic', player.bestLap);
       const res = ApexApp.recordFinish(pos, reward);
       const lvUp = res._leveledUp ? ` • ⬆️ NV.${res.careerLevel}!` : '';
-      document.getElementById('fin-title').textContent = timeout
+      const winTitle = timeout
         ? `⏱️ TEMPO ESGOTADO — P${pos}!`
-        : (pos === 1 ? `🏆 ${pName} CAMPEÃO EM MÔNACO!` : `🏁 P${pos} NO PÓDIO DE MONTE CARLO!`);
-      document.getElementById('fin-info').textContent = `Melhor Volta: ${ApexApp.fmtTime(player.bestLap)} • +${reward} 🪙${lvUp}`;
+        : (pos === 1 ? `🏆 ${pName} REI DO MOTO FURY GP!` : `🏍️ P${pos} NO PÓDIO DO MOTO FURY GP!`);
+      const subTxt = `Melhor Volta: ${ApexApp.fmtTime(player.bestLap)} • 🦵 ${player.knockdowns} Derrubados • +${reward} 🪙${lvUp}`;
+      document.getElementById('fin-title').textContent = winTitle;
+      document.getElementById('fin-info').textContent = subTxt;
       if (window.TurboPodium) {
         TurboPodium.show({
-          title: timeout ? `⏱️ TEMPO ESGOTADO — P${pos}!` : (pos === 1 ? `🏆 ${pName} CAMPEÃO EM MÔNACO!` : `🏁 P${pos} NO PÓDIO DE MONTE CARLO!`),
-          subtitle: `Melhor Volta: ${ApexApp.fmtTime(player.bestLap)} • +${reward} 🪙${lvUp}`,
+          title: winTitle,
+          subtitle: subTxt,
           top3: podiumStandings.map(e => ({ name: e.name, isPlayer: e.isP })),
           buttons: [
             { label: '🔄 Correr de Novo', kind: 'primary', onClick: () => resetRace() },
@@ -463,51 +704,13 @@
       const floorY = H * 0.64;
       ctx.fillStyle = '#334155'; ctx.fillRect(0, floorY, W, H - floorY);
       ctx.fillStyle = '#dc2626'; ctx.fillRect(W * 0.12, floorY + 12, W * 0.76, 48);
-
       const slots = [
-        { x: W * 0.50, stepH: 105, col: '#facc15', rank: '1º', idx: 0 },
-        { x: W * 0.26, stepH: 72,  col: '#cbd5e1', rank: '2º', idx: 1 },
-        { x: W * 0.74, stepH: 52,  col: '#d97706', rank: '3º', idx: 2 }
+        { x: W * 0.50, idx: 0 }, { x: W * 0.26, idx: 1 }, { x: W * 0.74, idx: 2 }
       ];
       slots.forEach(sl => {
         const st = podiumStandings[sl.idx];
-        const img = st && sprites[st.key];
-        if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, sl.x - 68, floorY - 50, 136, 74);
-      });
-      slots.forEach(sl => {
-        const st = podiumStandings[sl.idx] || { name: 'PILOTO', isP: false };
-        const topY = floorY + 26 - sl.stepH;
-        ctx.fillStyle = '#1e293b'; ctx.fillRect(sl.x - 54, topY, 108, sl.stepH);
-        ctx.fillStyle = sl.col; ctx.fillRect(sl.x - 58, topY, 116, 12);
-        ctx.fillStyle = '#fff'; ctx.font = '900 20px Segoe UI'; ctx.textAlign = 'center';
-        ctx.fillText(sl.rank, sl.x, topY + 36);
-        ctx.font = '800 12px Segoe UI'; ctx.fillStyle = st.isP ? '#ffd43b' : '#e2e8f0';
-        ctx.fillText(st.name, sl.x, topY + 54);
-
-        const hop = sl.idx === 0 ? Math.abs(Math.sin(t * 6.5)) * 22 : Math.abs(Math.sin(t * 5 + sl.idx)) * 8;
-        const py = topY - hop;
-        const suit = st.isP ? '#e11d48' : (sl.idx === 0 ? '#2563eb' : '#16a34a');
-        ctx.strokeStyle = suit; ctx.lineWidth = 8; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(sl.x - 8, py - 24); ctx.lineTo(sl.x - 10, py - 2);
-        ctx.moveTo(sl.x + 8, py - 24); ctx.lineTo(sl.x + 10, py - 2); ctx.stroke();
-        ctx.fillStyle = suit; ctx.fillRect(sl.x - 14, py - 56, 28, 34);
-        ctx.fillStyle = '#fff'; ctx.fillRect(sl.x - 14, py - 46, 28, 6);
-        const wave = Math.sin(t * 8 + sl.idx) * 8;
-        ctx.strokeStyle = suit; ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.moveTo(sl.x - 14, py - 52); ctx.lineTo(sl.x - (sl.idx === 0 ? 18 : 26), py - 84 + (sl.idx === 0 ? 0 : wave));
-        ctx.moveTo(sl.x + 14, py - 52); ctx.lineTo(sl.x + (sl.idx === 0 ? 18 : 26), py - 84 - (sl.idx === 0 ? 0 : wave));
-        ctx.stroke();
-        ctx.fillStyle = sl.idx === 0 ? '#ffd43b' : '#f8fafc';
-        ctx.beginPath(); ctx.arc(sl.x, py - 69, 13, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(sl.x - 9, py - 73, 18, 6);
-        if (sl.idx === 0) {
-          const ty = py - 98 - Math.sin(t * 6.5) * 4;
-          ctx.fillStyle = '#1e293b'; ctx.fillRect(sl.x - 12, ty + 14, 24, 7);
-          ctx.fillStyle = '#ffd43b';
-          ctx.beginPath(); ctx.moveTo(sl.x - 18, ty - 14); ctx.lineTo(sl.x + 18, ty - 14); ctx.lineTo(sl.x + 10, ty + 8); ctx.lineTo(sl.x - 10, ty + 8); ctx.closePath(); ctx.fill();
-          ctx.fillRect(sl.x - 4, ty + 6, 8, 9);
-        }
+        const img = st && getMotoSprite(st.key, 0, 0);
+        if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, sl.x - 54, floorY - 82, 108, 108);
       });
       confetti.forEach(cf => {
         cf.y = (cf.y + 0.008 * cf.vy * 4) % 1;
@@ -536,36 +739,50 @@
 
       const dCfg = DIFFS[diffKey] || DIFFS.MEDIO;
       const wet = isRaining ? 0.7 : 0.0;
-      const gas = (keys['KeyW'] || keys['ArrowUp'] || touchSteerActive) ? 1 : 0;
-      const brk = (keys['KeyS'] || keys['ArrowDown']) ? 1 : 0;
+      const inSpill = player.spillT > 0;
+      const gas = (!inSpill && (keys['KeyW'] || keys['ArrowUp'] || touchSteerActive)) ? 1 : 0;
+      const brk = (!inSpill && (keys['KeyS'] || keys['ArrowDown'])) ? 1 : 0;
       const kbStr = ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
-      const str = touchSteerActive ? touchSteerVal : kbStr;
-      const boost = !!(keys['Space'] || keys['ShiftLeft'] || touchTurboHeld);
+      const str = inSpill ? 0 : (touchSteerActive ? touchSteerVal : kbStr);
+      const boost = !inSpill && !!(keys['Space'] || keys['ShiftLeft'] || touchTurboHeld);
 
       const segIdx = Math.floor(player.z / SEG_LEN) % totalSegs;
       const seg = SEGMENTS[segIdx];
       if (player.turboT > 0) player.turboT = Math.max(0, player.turboT - dt);
+      if (player.kickT > 0) {
+        player.kickT = Math.max(0, player.kickT - dt);
+        if (player.kickT <= 0) player.kickDir = 0;
+      }
+      if (player.kickCd > 0) player.kickCd = Math.max(0, player.kickCd - dt);
+      if (player.flashT > 0) player.flashT = Math.max(0, player.flashT - dt);
+      if (player.spillT > 0) {
+        player.spillT = Math.max(0, player.spillT - dt);
+        player.spillSpin += player.spillDir * 520 * dt;
+        player.speed = Math.max(4, player.speed - 34 * dt);
+        if (player.spillT <= 0) { player.damage = Math.min(60, player.damage); player.msg = '🏍️ DE VOLTA À CORRIDA!'; player.msgT = 1.2; }
+      }
       if (totalLaps > 0) {
         player.timeLeft = Math.max(0, player.timeLeft - dt);
         if (player.timeLeft <= 0) { endRace(true); return; }
       }
 
-      const vmax = (pSpec.topKmh / 3.6) * (1 - player.damage * 0.0022) * (1 + (boost && player.ers > 5 ? 0.11 : 0) + (player.turboT > 0 ? 0.16 : 0));
+      const vmax = (pSpec.topKmh / 3.6) * (1 - player.damage * 0.0018) * (1 + (boost && player.ers > 5 ? 0.12 : 0) + (player.turboT > 0 ? 0.16 : 0));
       if (boost && gas && player.ers > 2) player.ers = Math.max(0, player.ers - 22 * dt);
       else player.ers = Math.min(100, player.ers + (6 + brk * 18) * dt);
 
-      const acc = (gas + (player.turboT > 0 ? 0.35 : 0)) * 25 * pSpec.accel;
-      const dec = brk * 36 * pSpec.brake * (1 - wet * 0.16) + 2.2 + 0.0015 * player.speed * player.speed;
-      player.speed = Math.max(0, Math.min(vmax, player.speed + (acc - dec) * dt));
-      player.steer += (str - player.steer) * Math.min(1, dt * 11);
+      if (!inSpill) {
+        const acc = (gas + (player.turboT > 0 ? 0.36 : 0)) * 27 * pSpec.accel;
+        const dec = brk * 38 * pSpec.brake * (1 - wet * 0.16) + 2.1 + 0.0014 * player.speed * player.speed;
+        player.speed = Math.max(0, Math.min(vmax, player.speed + (acc - dec) * dt));
+      }
+      player.steer += (str - player.steer) * Math.min(1, dt * 12);
 
       const sn = player.speed / 85;
-      const centrif = -seg.curv * sn * sn * 0.38;
-      player.x += (player.steer * 1.65 * pSpec.grip * (1 - wet * 0.14) + centrif) * dt * (0.45 + 0.65 * Math.min(1, player.speed / 20));
-      // Mureta Armco de Mônaco (bate e ricocheteia com faíscas!)
+      const centrif = -seg.curv * sn * sn * 0.36;
+      player.x += (player.steer * 1.72 * pSpec.grip * (1 - wet * 0.14) + centrif) * dt * (0.45 + 0.65 * Math.min(1, player.speed / 20));
       if (Math.abs(player.x) > 1.02) {
         player.x = Math.sign(player.x) * 1.00;
-        player.speed *= 0.85;
+        player.speed *= 0.86;
         if (player.hitCd <= 0) { player.damage = Math.min(100, player.damage + 6); player.hitCd = 0.5; player.shake = 0.45; }
       }
       if (player.jumpY > 0 || player.jumpVy > 0) {
@@ -604,19 +821,64 @@
         if (ob.type === 'TURBO') {
           ob.active = false; ob.cd = 10;
           player.turboT = 2.8; player.ers = Math.min(100, player.ers + 45); player.speed += 12; player.bonusCoins += 40;
-          player.msg = '⚡ CAIXA TURBO! +VELOCIDADE (+40 🪙)'; player.msgT = 1.6;
+          player.msg = '⚡ TURBO SUPERBIKE! (+40 🪙)'; player.msgT = 1.6;
         } else if (ob.type === 'RAMP' && player.jumpY < 0.2 && player.speed > 18) {
-          ob.cd = 1.4; player.jumpVy = 11.5; player.bonusCoins += 50;
-          player.msg = '🚀 SALTO EM MÔNACO! (+50 🪙)'; player.msgT = 1.4;
+          ob.cd = 1.4; player.jumpVy = 11.8; player.bonusCoins += 50;
+          player.msg = '🚀 SALTO DE MOTO EM MÔNACO! (+50 🪙)'; player.msgT = 1.4;
         } else if (ob.type === 'OBS' && player.jumpY < 0.9) {
           ob.active = false; ob.cd = 12;
           player.speed *= 0.74; player.damage = Math.min(100, player.damage + 8); player.shake = 0.6;
-          player.msg = '💥 OBSTÁCULO NA RUA! (-8% CHASSI)'; player.msgT = 1.4;
+          player.msg = '💥 BARREIRA NA PISTA! (-8% MOTO)'; player.msgT = 1.4;
         }
       });
 
-      aiCars.forEach(ai => {
+      // Detecta se existe rival no alcance de chute na esquerda ou direita (faz o botão pulsar em ouro!)
+      let targetLeft = false, targetRight = false;
+
+      aiMotos.forEach(ai => {
+        if (ai.crashed) {
+          ai.crashT -= dt;
+          ai.crashElapsed += dt;
+          // Moto tombada deslizando no asfalto
+          ai.bikeTilt += (ai.crashDir * 88 - ai.bikeTilt) * Math.min(1, dt * 11);
+          ai.x = Math.max(-1.12, Math.min(1.12, ai.x + ai.bikeVx * dt));
+          ai.bikeVx *= Math.max(0, 1 - 1.8 * dt);
+          ai.speed = Math.max(0, ai.speed - 24 * dt);
+          const bds = ai.speed * dt;
+          ai.z = (ai.z + bds) % TRACK_LEN;
+          ai.totalDist += bds;
+
+          // Piloto ejetado: voa, quica no asfalto e sai rolando!!
+          ai.riderX = Math.max(-1.22, Math.min(1.22, ai.riderX + ai.riderVx * dt));
+          ai.riderVx *= Math.max(0, 1 - 1.15 * dt);
+          ai.riderVz = Math.max(0, ai.riderVz - 18 * dt);
+          ai.riderZ = (ai.riderZ + ai.riderVz * dt) % TRACK_LEN;
+          ai.riderVy -= 22 * dt;
+          ai.riderY += ai.riderVy * dt;
+          if (ai.riderY < 0) {
+            ai.riderY = 0;
+            ai.riderVy = Math.abs(ai.riderVy) > 2.2 ? Math.abs(ai.riderVy) * 0.42 : 0;
+          }
+          // Gira rolando continuamente enquanto desliza no asfalto!
+          ai.riderSpin += ai.crashDir * (180 + ai.riderVz * 14) * dt;
+
+          if (ai.crashT <= 0) {
+            // Levanta e volta para a corrida bem atrás
+            ai.crashed = false;
+            ai.bikeTilt = 0; ai.bikeVx = 0;
+            ai.x = (Math.random() - 0.5) * 1.1;
+            ai.speed = 24;
+            ai.kickCd = 2.4;
+          }
+          return;
+        }
+
         const aseg = SEGMENTS[Math.floor(ai.z / SEG_LEN) % totalSegs];
+        const targetLean = Math.max(-1, Math.min(1, aseg.curv * 0.36));
+        ai.lean += (targetLean - ai.lean) * Math.min(1, dt * 6);
+        if (ai.kickT > 0) { ai.kickT = Math.max(0, ai.kickT - dt); if (ai.kickT <= 0) ai.kickDir = 0; }
+        if (ai.kickCd > 0) ai.kickCd = Math.max(0, ai.kickCd - dt);
+
         if (ai.spinT > 0) { ai.spinT -= dt; ai.spinAng += 160 * dt; ai.speed = Math.max(12, ai.speed - 22 * dt); }
         else {
           ai.spinAng *= Math.max(0, 1 - 8 * dt);
@@ -624,20 +886,67 @@
           ai.speed += (tgt - ai.speed) * Math.min(1, dt * 2.5);
         }
         const ads = ai.speed * dt; ai.z = (ai.z + ads) % TRACK_LEN; ai.totalDist += ads;
+
         let dz = ai.z - player.z;
         if (dz > TRACK_LEN * 0.5) dz -= TRACK_LEN;
         if (dz < -TRACK_LEN * 0.5) dz += TRACK_LEN;
-        if (Math.abs(dz) < 4.2 && Math.abs(ai.x - player.x) < 0.34 && player.jumpY < 0.8 && player.hitCd <= 0) {
+        const dx = ai.x - player.x;
+
+        // Verifica se está ao lado no alcance de chute (para iluminar o botão de chute!)
+        if (Math.abs(dz) < 7.2 && Math.abs(dx) < 0.78) {
+          if (dx < 0) targetLeft = true;
+          else targetRight = true;
+        }
+
+        // CHUTE DO JOGADOR ACERTA O RIVAL -> DERRUBA A MOTO E O PILOTO SAI ROLANDO!!
+        if (player.kickT > 0 && !player.kickHitDone && Math.abs(dz) < 7.2 && player.jumpY < 1.0) {
+          const sameSide = (player.kickDir > 0 && dx > -0.08 && dx < 0.78) || (player.kickDir < 0 && dx < 0.08 && dx > -0.78);
+          if (sameSide) {
+            player.kickHitDone = true;
+            knockdownAI(ai, player.kickDir);
+            spawnSparks(W * 0.5 + player.kickDir * 45, H * (isPortrait ? 0.68 : 0.72), 26, player.kickDir);
+            return;
+          }
+        }
+
+        // RIVAL TENTA CHUTAR DE VOLTA SE VOCÊ FICAR COLADO DO LADO DELE!
+        if (!inSpill && ai.kickCd <= 0 && Math.abs(dz) < 4.4 && Math.abs(dx) > 0.18 && Math.abs(dx) < 0.56 && player.jumpY < 0.6) {
+          if (Math.random() < dCfg.aggro * dt * 2.2) {
+            ai.kickDir = dx > 0 ? -1 : 1;
+            ai.kickT = 0.36;
+            ai.kickCd = 3.2;
+            if (player.hitCd <= 0 && player.kickT <= 0) {
+              player.x = Math.max(-0.98, Math.min(0.98, player.x + ai.kickDir * 0.24));
+              player.speed = Math.max(14, player.speed * 0.80);
+              player.damage = Math.min(100, player.damage + 10);
+              player.hitCd = 0.55; player.shake = 0.65;
+              playSfx('hit');
+              spawnSparks(W * 0.5 - ai.kickDir * 35, H * (isPortrait ? 0.70 : 0.74), 16, ai.kickDir);
+              if (player.damage >= 100) {
+                player.spillT = 1.45; player.spillDir = ai.kickDir; player.spillSpin = 0;
+                player.msg = `💥 ${ai.name} TE DERRUBOU! LEVANTANDO...`; player.msgT = 1.5;
+              } else {
+                player.msg = `🦵 ${ai.name} TE CHUTOU! REVIDE COM 🦵!`; player.msgT = 1.5;
+              }
+            }
+          }
+        }
+
+        // Colisão direta moto com moto
+        if (!inSpill && Math.abs(dz) < 3.6 && Math.abs(dx) < 0.27 && player.jumpY < 0.8 && player.hitCd <= 0) {
           const push = player.x >= ai.x ? 1 : -1;
-          player.x += push * 0.16; ai.x -= push * 0.20; player.speed = Math.max(12, player.speed * 0.76);
-          player.damage = Math.min(100, player.damage + 10); player.hitCd = 0.48; player.shake = 0.6;
-          player.msg = `TOQUE COM ${ai.name}! (-10%)`; player.msgT = 1.4; ai.spinT = 0.7;
+          player.x += push * 0.15; ai.x -= push * 0.18; player.speed = Math.max(12, player.speed * 0.78);
+          player.damage = Math.min(100, player.damage + 8); player.hitCd = 0.48; player.shake = 0.5;
+          playSfx('hit');
+          player.msg = `🏍️ RASPÃO COM ${ai.name}! CHUTE ELE!`; player.msgT = 1.4; ai.spinT = 0.55;
         }
       });
 
-      // ================= RENDERIZAÇÃO DO CIRCUITO URBANO DE MÔNACO (MONTE CARLO!) =================
+      btnKickL.classList.toggle('ready', targetLeft && !inSpill);
+      btnKickR.classList.toggle('ready', targetRight && !inSpill);
+
+      // ================= RENDERIZAÇÃO DO CIRCUITO URBANO DE MÔNACO =================
       const horY = H * (isPortrait ? 0.43 : 0.48);
-      // 1. Céu Mediterrâneo da Riviera de Mônaco + Sol Dourado + Colinas & Porto de Iates!
       const sg = ctx.createLinearGradient(0, 0, 0, horY);
       if (isRaining) {
         sg.addColorStop(0, '#2c3e55'); sg.addColorStop(1, '#64748b');
@@ -650,13 +959,11 @@
         ctx.fillStyle = 'rgba(255, 245, 195, 0.85)';
         ctx.beginPath(); ctx.arc(W * 0.80, horY * 0.34, Math.min(W, H) * 0.055, 0, Math.PI * 2); ctx.fill();
       }
-      // Montanhas de Mônaco + Skyline de hotéis de luxo + Mar azul mediterrâneo!
       ctx.fillStyle = isRaining ? '#3f4f63' : '#56789c';
       ctx.beginPath(); ctx.moveTo(0, horY);
       for (let i = 0; i <= 8; i++) ctx.lineTo((i / 8) * W, horY - 38 - Math.sin(i * 1.4) * 26);
       ctx.lineTo(W, horY); ctx.closePath(); ctx.fill();
 
-      // Hotéis e Cassino ao fundo no horizonte
       for (let i = 0; i < 16; i++) {
         const bx = (i / 16) * W, bw = W / 18, bh = 22 + ((i * 13) % 34);
         ctx.fillStyle = MONACO_PAL[i % MONACO_PAL.length];
@@ -665,7 +972,6 @@
         ctx.fillRect(bx - 1, horY - bh - 4, bw + 2, 4);
       }
 
-      // Base de calçada de pedra urbana (ZERO gramado verde feio!)
       ctx.fillStyle = '#8b8d94';
       ctx.fillRect(0, horY, W, H - horY);
 
@@ -677,23 +983,20 @@
       const camY = pY + (isPortrait ? 3.4 : 2.65) + player.jumpY * 0.4;
       const camZ = player.z - (isPortrait ? 6.6 : 5.6);
 
-      // Projeta 135 segmentos (começando bem perto da câmera para o asfalto ir ATÉ A BASE DA TELA!)
       const DRAW_N = 135, projList = [];
-      let cx = 0, dx = -(baseSeg.curv * basePct) * 0.042, maxY = H;
+      let cx = 0, dxSeg = -(baseSeg.curv * basePct) * 0.042, maxY = H;
       for (let n = 0; n < DRAW_N; n++) {
         const s = SEGMENTS[(baseIdx + n) % totalSegs];
         const z0 = player.z + (n - basePct) * SEG_LEN - 2.6;
         const p0 = project(cx, s.y0, z0, camX, camY, camZ, W, H);
-        cx += dx; dx += s.curv * 0.042;
+        cx += dxSeg; dxSeg += s.curv * 0.042;
         const p1 = project(cx, s.y1, z0 + SEG_LEN, camX, camY, camZ, W, H);
         projList.push({ s, p0, p1, clipY: maxY });
         if (p1.sy >= maxY) continue;
-        // Garante que o primeiro segmento sempre alcance a borda inferior da tela (ZERO buraco!)
         const yBot = (n === 0) ? H + 2 : Math.min(H + 2, p0.sy + 1.5);
         const yTop = p1.sy;
 
         const alt = Math.floor(s.idx / 3) % 2 === 0;
-        // Calçada urbana de pedra de Mônaco (ou piso escuro do Túnel!)
         ctx.fillStyle = s.tunnel ? '#1b1e28' : (alt ? '#b4aca0' : '#a89f92');
         ctx.fillRect(0, yTop, W, Math.max(1, yBot - yTop));
 
@@ -702,22 +1005,18 @@
           ctx.moveTo(p0.sx - p0.sw * wm, yBot); ctx.lineTo(p0.sx + p0.sw * wm, yBot);
           ctx.lineTo(p1.sx + p1.sw * wm, yTop); ctx.lineTo(p1.sx - p1.sw * wm, yTop); ctx.closePath(); ctx.fill();
         };
-        // Guard-rail metálico Armco + Zebras Vermelho/Branco clássicas de Mônaco!
         trap(1.26, alt ? '#cbd5e1' : '#94a3b8');
         trap(1.13, alt ? '#dc2626' : '#f8fafc');
-        // Asfalto urbano cinza grafite liso com faixa central discreta
         trap(1.00, s.tunnel ? (alt ? '#222632' : '#1e222d') : (alt ? '#363b47' : '#313642'));
         if (alt) trap(0.03, 'rgba(255,255,255,0.45)');
         maxY = yTop;
       }
 
-      // Desenha Prédios de Mônaco + Túnel + Guard-Rails + Objetos + Carros IA de trás pra frente!
       for (let n = DRAW_N - 1; n >= 1; n--) {
         const it = projList[n];
         const s = it.s, p0 = it.p0;
         if (p0.sy > it.clipY + 4 || p0.sy < horY - 10) continue;
 
-        // TÚNEL DE MÔNACO com teto escuro + luzes laranja/brancas brilhantes!
         if (s.tunnel && n % 3 === 0) {
           const tw = p0.sw * 1.24, th = p0.sw * 0.92;
           ctx.strokeStyle = '#1e293b'; ctx.lineWidth = Math.max(3, p0.sw * 0.14);
@@ -727,7 +1026,6 @@
           ctx.fillRect(p0.sx - tw * 0.5, p0.sy - th + 2, tw * 0.22, Math.max(2, p0.sw * 0.04));
           ctx.fillRect(p0.sx + tw * 0.28, p0.sy - th + 2, tw * 0.22, Math.max(2, p0.sw * 0.04));
         } else {
-          // Prédios da Riviera de Mônaco dos 2 lados da rua (janelas + telhado terracota + palmeiras!)
           const drawBld = (b, side) => {
             if (!b) return;
             const bw = p0.sw * (b.w * 0.13);
@@ -737,16 +1035,13 @@
             const by = p0.sy - bh;
             ctx.fillStyle = b.col; ctx.fillRect(bx, by, bw, bh);
             ctx.fillStyle = '#b45309'; ctx.fillRect(bx - 1, by - Math.max(2, bh * 0.06), bw + 2, Math.max(2, bh * 0.06));
-            // Janelas clássicas com sacada
             ctx.fillStyle = '#1e3a5f';
             const rows = Math.min(4, Math.max(1, Math.floor(bh / 18)));
-            const cols = 3;
             for (let r = 0; r < rows; r++) {
-              for (let c = 0; c < cols; c++) {
+              for (let c = 0; c < 3; c++) {
                 ctx.fillRect(bx + bw * (0.14 + c * 0.28), by + bh * (0.14 + r * 0.21), bw * 0.16, bh * 0.12);
               }
             }
-            // Toldo vermelho/branco térreo estilo café de Monte Carlo
             ctx.fillStyle = '#dc2626'; ctx.fillRect(bx, p0.sy - bh * 0.16, bw, Math.max(2, bh * 0.06));
           };
           drawBld(s.bL, -1);
@@ -754,13 +1049,13 @@
         }
       }
 
-      // Fila de objetos da pista + Carros IA com fotos reais!
+      // Fila de objetos + Motos IA + Pilotos Voando/Rolando na Pista!
       const drawQueue = [];
       const pushZ = (zVal, xVal, kind, payload) => {
         let rel = zVal - player.z;
         if (rel < -TRACK_LEN * 0.5) rel += TRACK_LEN;
         if (rel > TRACK_LEN * 0.5) rel -= TRACK_LEN;
-        if (rel <= -1 || rel > DRAW_N * SEG_LEN - 8) return;
+        if (rel <= -1.6 || rel > DRAW_N * SEG_LEN - 8) return;
         const ni = Math.floor((rel + basePct * SEG_LEN + 2.6) / SEG_LEN);
         if (ni < 0 || ni >= projList.length) return;
         const it = projList[ni];
@@ -768,25 +1063,64 @@
         const sx = it.p0.sx + (it.p1.sx - it.p0.sx) * subT;
         const sy = it.p0.sy + (it.p1.sy - it.p0.sy) * subT;
         const sw = it.p0.sw + (it.p1.sw - it.p0.sw) * subT;
-        if (sy > it.clipY + 4 || sy < horY - 4) return;
+        if (sy > it.clipY + 8 || sy < horY - 4) return;
         drawQueue.push({ rel, kind, payload, sx: sx + xVal * sw, sy, sw });
       };
-      aiCars.forEach(ai => pushZ(ai.z, ai.x, 'AI', ai));
+      aiMotos.forEach(ai => {
+        pushZ(ai.z, ai.x, 'AI', ai);
+        if (ai.crashed) pushZ(ai.riderZ, ai.riderX, 'RIDER_ROLL', ai);
+      });
       roadObjects.forEach(ob => { if (ob.type === 'CP' || ob.active) pushZ(ob.z, ob.x, ob.type, ob); });
       drawQueue.sort((a, b) => b.rel - a.rel);
 
       drawQueue.forEach(it => {
         const { kind, payload, sx, sy, sw } = it;
         if (kind === 'AI') {
-          const isMotoAI = payload.key === 'moto_sport';
-          const img = getVehicleSprite(payload.key, 0);
-          const w = Math.max(14, sw * (isMotoAI ? 0.34 : 0.42)), h = w * (isMotoAI ? 0.96 : 0.56);
-          ctx.save(); ctx.translate(sx, sy - h * 0.44); ctx.rotate(payload.spinAng * Math.PI / 180);
-          ctx.fillStyle = 'rgba(0,0,0,0.35)';
-          ctx.beginPath(); ctx.ellipse(0, h * 0.42, w * 0.40, Math.max(2, h * 0.10), 0, 0, Math.PI * 2); ctx.fill();
-          if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, -w * 0.5, -h * 0.5, w, h);
-          else { ctx.fillStyle = '#e11d48'; ctx.fillRect(-w * 0.5, -h * 0.5, w, h); }
+          if (payload.crashed) {
+            // MOTO TOMBADA DE LADO DESLIZANDO NO ASFALTO COM FAÍSCAS!
+            const img = getMotoSprite(payload.key, payload.crashDir, 0);
+            const w = Math.max(16, sw * 0.36), h = w * 0.98;
+            ctx.save();
+            ctx.translate(sx, sy - h * 0.18);
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath(); ctx.ellipse(0, h * 0.14, w * 0.52, Math.max(3, h * 0.10), 0, 0, Math.PI * 2); ctx.fill();
+            ctx.rotate(payload.bikeTilt * Math.PI / 180);
+            if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, -w * 0.5, -h * 0.5, w, h);
+            ctx.restore();
+            // Faíscas da moto arrastando no asfalto!
+            if (payload.speed > 4 && Math.random() < 0.6) {
+              spawnSparks(sx, sy - 4, 2, -payload.crashDir);
+            }
+          } else {
+            const img = getMotoSprite(payload.key, payload.lean, payload.kickDir);
+            const w = Math.max(16, sw * 0.36), h = w * 0.98;
+            ctx.save(); ctx.translate(sx, sy - h * 0.44); ctx.rotate(payload.spinAng * Math.PI / 180);
+            ctx.fillStyle = 'rgba(0,0,0,0.38)';
+            ctx.beginPath(); ctx.ellipse(0, h * 0.42, w * 0.30, Math.max(2, h * 0.08), 0, 0, Math.PI * 2); ctx.fill();
+            if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, -w * 0.5, -h * 0.5, w, h);
+            ctx.restore();
+          }
+        } else if (kind === 'RIDER_ROLL') {
+          // PILOTO EJETADO VOANDO E SAINDO ROLANDO PELO ASFALTO!
+          const phase = payload.crashElapsed < 0.42 ? 1 : (payload.crashElapsed < 0.85 ? 2 : 3);
+          const rImg = getFallSprite(payload.key, phase);
+          const rw = Math.max(16, sw * 0.36), rh = rw;
+          const airOffset = payload.riderY * sw * 0.14;
+          // Sombra no chão embaixo do piloto
+          ctx.fillStyle = 'rgba(0,0,0,0.36)';
+          ctx.beginPath(); ctx.ellipse(sx, sy, rw * 0.36, Math.max(2, rw * 0.10), 0, 0, Math.PI * 2); ctx.fill();
+          ctx.save();
+          ctx.translate(sx, sy - rh * 0.32 - airOffset);
+          if (payload.crashDir < 0) ctx.scale(-1, 1);
+          // Rola continuamente depois que bate no chão!
+          if (phase === 3) ctx.rotate((payload.riderSpin * Math.PI) / 180);
+          else ctx.rotate((payload.crashElapsed * 2.2) * (payload.crashDir > 0 ? 1 : -1));
+          if (rImg && rImg.complete && rImg.naturalWidth > 0) ctx.drawImage(rImg, -rw * 0.5, -rh * 0.5, rw, rh);
           ctx.restore();
+          // Nuvem de poeira/faísca enquanto rola no asfalto
+          if (payload.riderY <= 0.05 && payload.riderVz > 3 && Math.random() < 0.5) {
+            spawnSparks(sx, sy - 4, 2, -payload.crashDir);
+          }
         } else if (kind === 'TURBO') {
           const s = Math.max(10, sw * 0.22), bob = Math.sin(ts * 0.008) * s * 0.18;
           ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#00f5d4'; ctx.lineWidth = Math.max(1.5, s * 0.1);
@@ -808,23 +1142,61 @@
         }
       });
 
-      // Veículo do jogador mais PARA FRENTE / MAIS ALTO no modo vertical (nunca colado na borda de baixo!)
-      const isRealMoto = pSpec.key === 'moto_sport';
-      const pImg = getVehicleSprite(pSpec.key, player.steer);
+      // Supermoto do jogador (inclinação 5 ângulos + animação real de chute esquerdo/direito + queda caso tome K.O.)
       const pw = (isPortrait
-        ? Math.min(W * (isRealMoto ? 0.34 : 0.36), isRealMoto ? 148 : 162)
-        : Math.min(W * (isRealMoto ? 0.20 : 0.25), isRealMoto ? 190 : 225)) * (1 + player.jumpY * 0.06);
-      const ph = pw * (isRealMoto ? 0.96 : 0.56);
-      const baseY = isPortrait ? (H * 0.72) : (H - ph * 0.56 - 24);
+        ? Math.min(W * 0.36, 156)
+        : Math.min(W * 0.21, 198)) * (1 + player.jumpY * 0.06);
+      const ph = pw * 0.98;
+      const baseY = isPortrait ? (H * 0.72) : (H - ph * 0.55 - 24);
+      const px = W * 0.5 + player.steer * 14 + (player.kickDir * (player.kickT > 0 ? 12 : 0));
+
       ctx.fillStyle = 'rgba(0,0,0,0.46)';
-      ctx.beginPath(); ctx.ellipse(W * 0.5 + player.steer * 14, baseY + ph * 0.40, pw * (isRealMoto ? 0.28 : 0.44), 11, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.save();
-      ctx.translate(W * 0.5 + player.steer * 14, baseY - player.jumpY * 26);
-      // Moto real já inclina pelos 5 sprites — só dá um leve balanço extra de suspensão!
-      ctx.rotate(player.steer * (isRealMoto ? 0.05 : (pSpec.kind === 'moto' ? 0.28 : 0.06)));
-      if (pImg && pImg.complete && pImg.naturalWidth > 0) ctx.drawImage(pImg, -pw * 0.5, -ph * 0.5, pw, ph);
-      else { ctx.fillStyle = pSpec.css; ctx.fillRect(-pw * 0.5, -ph * 0.5, pw, ph); }
-      ctx.restore();
+      ctx.beginPath(); ctx.ellipse(px, baseY + ph * 0.42, pw * 0.28, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+      if (inSpill) {
+        const fImg = getFallSprite(pSpec.key, player.spillT > 0.95 ? 1 : (player.spillT > 0.5 ? 2 : 3));
+        ctx.save();
+        ctx.translate(px, baseY);
+        ctx.rotate((player.spillSpin * Math.PI) / 180);
+        if (fImg && fImg.complete && fImg.naturalWidth > 0) ctx.drawImage(fImg, -pw * 0.48, -ph * 0.48, pw * 0.96, ph * 0.96);
+        ctx.restore();
+      } else {
+        const pImg = getMotoSprite(pSpec.key, player.steer, player.kickDir);
+        ctx.save();
+        ctx.translate(px, baseY - player.jumpY * 26);
+        ctx.rotate(player.steer * 0.05);
+        if (pImg && pImg.complete && pImg.naturalWidth > 0) ctx.drawImage(pImg, -pw * 0.5, -ph * 0.5, pw, ph);
+        else { ctx.fillStyle = pSpec.css; ctx.fillRect(-pw * 0.3, -ph * 0.45, pw * 0.6, ph * 0.9); }
+        // Arco de impacto visual no pé quando chuta!
+        if (player.kickT > 0.14) {
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          const kx = player.kickDir * pw * 0.46;
+          ctx.arc(kx, 0, pw * 0.18, player.kickDir > 0 ? -0.9 : Math.PI - 0.9, player.kickDir > 0 ? 0.9 : Math.PI + 0.9);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Atualiza e desenha faíscas e poeira de combate/queda!
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.life -= dt;
+        if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+        sp.vy += 420 * dt;
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        ctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+        ctx.fillStyle = sp.col;
+        ctx.fillRect(sp.x, sp.y, sp.size, sp.size);
+      }
+      ctx.globalAlpha = 1;
+
+      if (player.flashT > 0) {
+        ctx.fillStyle = `rgba(253, 224, 71, ${player.flashT * 1.4})`;
+        ctx.fillRect(0, 0, W, H);
+      }
 
       if (isRaining) {
         ctx.strokeStyle = 'rgba(205,230,255,0.48)'; ctx.lineWidth = 1.3; ctx.beginPath();
@@ -835,24 +1207,27 @@
         ctx.stroke();
       }
 
-      const pos = aiCars.filter(a => a.totalDist > player.totalDist).length + 1;
+      const pos = aiMotos.filter(a => a.totalDist > player.totalDist).length + 1;
       const lv = (window.ApexApp && ApexApp.load().careerLevel) || 1;
       document.getElementById('hud-pos').innerHTML = `P${pos}<small>/11</small>`;
       document.getElementById('hud-lap').textContent = totalLaps > 0 ? `VOLTA ${Math.min(player.lap, totalLaps)}/${totalLaps}` : `VOLTA ${player.lap} (LIVRE)`;
       document.getElementById('hud-time').textContent = 'ATUAL : ' + ApexApp.fmtTime(player.lapTime);
       document.getElementById('hud-best').textContent = 'MELHOR: ' + ApexApp.fmtTime(player.bestLap);
-      document.getElementById('corner-pill').textContent = `🇲🇨 MÔNACO • ${baseSeg.name}`;
+      document.getElementById('hud-ko').textContent = `🦵 DERRUBADOS: ${player.knockdowns}`;
+      document.getElementById('corner-pill').textContent = `🏍️ MOTO FURY GP • ${baseSeg.name}`;
       document.getElementById('timer-pill').textContent = totalLaps > 0
         ? `⏱️ ${player.timeLeft.toFixed(1)}s • ⭐NV.${lv} ${dCfg.label}`
         : `🎥 LIVRE • ⭐NV.${lv} • +${player.bonusCoins} 🪙`;
-      document.getElementById('alert-txt').textContent = player.msgT > 0 ? player.msg : (player.turboT > 0 ? `⚡ TURBO (${player.turboT.toFixed(1)}s)!` : '');
+      document.getElementById('alert-txt').textContent = player.msgT > 0
+        ? player.msg
+        : ((targetLeft || targetRight) ? (targetLeft ? '⬅️ RIVAL À ESQUERDA! CHUTE (🦵⬅️ / Q)!' : 'RIVAL À DIREITA! CHUTE (➡️🦵 / E)! ➡️') : (player.turboT > 0 ? `⚡ TURBO (${player.turboT.toFixed(1)}s)!` : ''));
       const kmh = Math.round(player.speed * 3.6);
       document.getElementById('hud-kmh').textContent = String(kmh);
-      document.getElementById('hud-gear').textContent = String(Math.max(1, Math.min(7, Math.floor(kmh / 48) + 1)));
+      document.getElementById('hud-gear').textContent = String(Math.max(1, Math.min(6, Math.floor(kmh / 56) + 1)));
       const hp = Math.max(0, Math.round(100 - player.damage));
       document.getElementById('bar-hp').style.width = hp + '%';
       document.getElementById('bar-hp').style.background = hp > 60 ? '#2ee59d' : (hp > 30 ? '#ffd43b' : '#ff3b5c');
-      document.getElementById('txt-hp').textContent = `CHASSI ${hp}%`;
+      document.getElementById('txt-hp').textContent = `MOTO ${hp}%`;
       document.getElementById('bar-ers').style.width = Math.round(player.ers) + '%';
     }
     requestAnimationFrame(tick);

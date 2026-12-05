@@ -6,7 +6,7 @@
 
 **Carros • Motos • Triciclos • Interlagos • Mônaco • Cachoeiras • Cascalho • Neve • Corrida Mortal (Mad Max)**
 
-[![Android APK](https://img.shields.io/badge/Android-APK%20Pronto%20(2.69%20MB)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](Turbo_Fury_3D.apk)
+[![Android APK](https://img.shields.io/badge/Android-APK%20Pronto%20(5.13%20MB)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](Turbo_Fury_3D.apk)
 [![Three.js WebGL](https://img.shields.io/badge/Three.js-WebGL%2060%20FPS-000000?style=for-the-badge&logo=threedotjs&logoColor=white)](app/index.html)
 [![PWA Offline](https://img.shields.io/badge/PWA-100%25%20Offline-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)](app/manifest.json)
 [![Python Panda3D](https://img.shields.io/badge/Python-Panda3D%20OpenGL-3776AB?style=for-the-badge&logo=python&logoColor=white)](interlagos_3d.py)
@@ -22,6 +22,11 @@
 ---
 
 ## 📸 Galeria do Jogo
+
+### 🏍️ Moto Fury GP — Vale-Tudo de Motos em Mônaco (5 Cores + Chute + Piloto Rolando!)
+<div align="center">
+  <img src="docs/moto_fury_gp.png" alt="Moto Fury GP 5 Cores e Combate Vale-Tudo" width="92%" />
+</div>
 
 ### 🏆 Pódio Animado com Torcida, Telão e 3 Pilotos com Troféus
 <div align="center">
@@ -42,19 +47,10 @@
   </tr>
 </table>
 
-### 🚗 Garagem Unificada (12 Veículos) & 🇲🇨 Circuito Urbano de Mônaco
-<table>
-  <tr>
-    <td align="center" width="72%">
-      <img src="docs/garage_vehicles.png" alt="Garagem Unificada 12 Veículos" width="100%" /><br/>
-      <sub><b>12 Veículos Compartilhados</b> — Hipercarros, Motos 5 Ângulos, Triciclo 3 Rodas e Interceptor Mad Max</sub>
-    </td>
-    <td align="center" width="28%">
-      <img src="docs/monaco_gameplay.jpg" alt="Circuito de Mônaco Mobile" width="100%" /><br/>
-      <sub><b>Circuito de Mônaco (Mobile)</b> — Toque livre + HUD ultra-discreto</sub>
-    </td>
-  </tr>
-</table>
+### 🚗 Garagem Unificada (12 Veículos Compartilhados)
+<div align="center">
+  <img src="docs/garage_vehicles.png" alt="Garagem Unificada 12 Veículos" width="88%" />
+</div>
 
 ---
 
@@ -65,7 +61,7 @@
 | **☠️ Corrida Mortal (Mad Max)** | Batalha apocalíptica no deserto com carros, motos e triciclos armados | Espinhos frontais, blindagem (`🛡️`), metralhadoras gêmeas (`🔫`), mísseis teleguiados (`🚀`), explosões 3D e contagem de abates (`💀`) |
 | **🏆 GP 3D + Biomas & Rampas** | Simulador 3D completo com 4 cenários + pistas aleatórias | **Interlagos GP**, **Vale das Cachoeiras 3D**, **Rally de Cascalho**, **Montanhas de Neve**, obstáculos, caixas turbo (`⚡`), rampas com salto 3D e checkpoints (`+tempo`) |
 | **⚡ Arcade Fury (6 Fases)** | Corrida arcade frenética estilo Race Master 3D | 6 cenários (Ilhas do Sol, Cânion Turbo, Horizonte Neon, Cachoeiras, Cascalho e Neve), pontes móveis, túneis, bifurcações e rampas |
-| **🏙️ Circuito de Mônaco (Fotos Reais)** | Circuito urbano ensolarado de Monte Carlo a 60 FPS | Prédios da Riviera dos dois lados, Túnel de Mônaco com luzes no teto, fotos reais dos carros + **Moto GP Vermelha com 5 ângulos reais de inclinação** |
+| **🏍️ Moto Fury GP (Vale-Tudo Mônaco)** | Corrida 100% exclusiva de motos estilo *Road Rash* nas ruas de Mônaco | **5 Supermotos** (🔴 Vermelha, 🔵 Azul, 🟡 Amarela, 🟢 Verde e 🟠 Laranja) com 5 ângulos de inclinação, **chute lateral (`🦵⬅️`/`➡️🦵` ou `Q`/`E`)** para derrubar rivais, moto tombando com faíscas e **piloto saindo rolando pelo asfalto**! |
 | **🎥 Drone 360° & Treino Livre** | Pista aleatória sem limite de voltas | Câmera cinematográfica Drone 360° (arraste com mouse/dedo ou teclas `J`/`L`), perfeita para filmar ultrapassagens |
 
 ---
@@ -118,6 +114,7 @@ O script gera, alinha (`zipalign`) e assina (`apksigner` V2+V3) o arquivo `Turbo
 | :--- | :--- | :--- |
 | **Acelerar e Virar** | Segurar em qualquer ponto e deslizar | `W` / `S` ou `↑` / `↓` • `A` / `D` ou `←` / `→` |
 | **Turbo / DRS / ERS** | Botão discreto `⚡` | `Espaço` ou `Shift` |
+| **Chute Lateral (Moto Fury GP)** | Botões `🦵⬅️` e `➡️🦵` (pulsam em ouro!) | `Q` / `Z` (Esq.) • `E` / `X` (Dir.) • `K` (Auto) • `1`–`5` (Cor) |
 | **Atirar / Míssil (Mad Max)** | Botões `🔫` e `🚀` | `Espaço` / `X` (Metralhadora) • `R` (Míssil) |
 | **Câmeras 3D / Drone 360°** | Menu `⚙️` / Deslizar faixa superior | `1`–`5` ou `C` • Mouse / `J` / `L` / `K` |
 | **Clima / Paisagem / Tela Cheia** | Menu `⚙️` | `T` (Clima) • `B` (Bioma) • `F11` / `F` |
