@@ -1079,7 +1079,7 @@
           if (payload.crashed) {
             // MOTO TOMBADA DE LADO DESLIZANDO NO ASFALTO COM FAÍSCAS!
             const img = getMotoSprite(payload.key, payload.crashDir, 0);
-            const w = Math.max(16, sw * 0.36), h = w * 0.98;
+            const w = Math.max(18, sw * 0.42), h = w * 0.98;
             ctx.save();
             ctx.translate(sx, sy - h * 0.18);
             ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -1093,7 +1093,7 @@
             }
           } else {
             const img = getMotoSprite(payload.key, payload.lean, payload.kickDir);
-            const w = Math.max(16, sw * 0.36), h = w * 0.98;
+            const w = Math.max(18, sw * 0.42), h = w * 0.98;
             ctx.save(); ctx.translate(sx, sy - h * 0.44); ctx.rotate(payload.spinAng * Math.PI / 180);
             ctx.fillStyle = 'rgba(0,0,0,0.38)';
             ctx.beginPath(); ctx.ellipse(0, h * 0.42, w * 0.30, Math.max(2, h * 0.08), 0, 0, Math.PI * 2); ctx.fill();
@@ -1142,13 +1142,13 @@
         }
       });
 
-      // Supermoto do jogador (inclinação 5 ângulos + animação real de chute esquerdo/direito + queda caso tome K.O.)
+      // Supermoto do jogador (todos os ângulos + chutes normalizados na mesma altura exata!)
       const pw = (isPortrait
-        ? Math.min(W * 0.36, 156)
-        : Math.min(W * 0.21, 198)) * (1 + player.jumpY * 0.06);
-      const ph = pw * 0.98;
-      const baseY = isPortrait ? (H * 0.72) : (H - ph * 0.55 - 24);
-      const px = W * 0.5 + player.steer * 14 + (player.kickDir * (player.kickT > 0 ? 12 : 0));
+        ? Math.min(W * 0.43, 188)
+        : Math.min(W * 0.25, 228)) * (1 + player.jumpY * 0.06);
+      const ph = pw;
+      const baseY = isPortrait ? (H * 0.72) : (H - ph * 0.54 - 22);
+      const px = W * 0.5 + player.steer * 14;
 
       ctx.fillStyle = 'rgba(0,0,0,0.46)';
       ctx.beginPath(); ctx.ellipse(px, baseY + ph * 0.42, pw * 0.28, 10, 0, 0, Math.PI * 2); ctx.fill();
