@@ -18,6 +18,29 @@
         backdrop-filter: blur(8px); font-family: 'Segoe UI', system-ui, sans-serif; color: #f8fafc;
       }
       #tf-podium-overlay.show { display: flex; animation: tfFadeIn .32s ease-out; }
+      #tf-podium-overlay.gameover {
+        background: radial-gradient(circle at 50% 38%, rgba(127, 29, 29, 0.92) 0%, rgba(15, 6, 10, 0.97) 75%);
+      }
+      .tf-go-card {
+        display: none; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+        position: relative; z-index: 2; width: min(94vw, 470px);
+        background: rgba(18, 10, 16, 0.90); border: 2px solid rgba(239, 68, 68, 0.78);
+        border-radius: 22px; padding: 22px 20px;
+        box-shadow: 0 0 42px rgba(239, 68, 68, 0.35), 0 18px 40px rgba(0, 0, 0, 0.7);
+      }
+      #tf-podium-overlay.gameover .tf-pod-content { display: none; }
+      #tf-podium-overlay.gameover .tf-go-card { display: flex; animation: tfShakeIn .42s ease-out; }
+      .tf-go-icon { font-size: clamp(44px, 10vw, 68px); line-height: 1; filter: drop-shadow(0 0 18px rgba(249, 115, 22, 0.85)); animation: tfPulseGo 0.9s ease-in-out infinite alternate; }
+      .tf-go-title { font-size: clamp(24px, 6vw, 36px); font-weight: 900; color: #ff4d4f; text-shadow: 0 3px 16px rgba(239, 68, 68, 0.7), 0 2px 6px #000; letter-spacing: 0.8px; }
+      .tf-go-reason { font-size: clamp(14px, 3.2vw, 18px); font-weight: 900; color: #fde047; }
+      .tf-go-tip { font-size: 12px; color: #fecaca; opacity: 0.9; max-width: 360px; line-height: 1.35; }
+      @keyframes tfShakeIn {
+        0% { transform: scale(0.86) translateX(-10px); opacity: 0; }
+        35% { transform: scale(1.03) translateX(8px); opacity: 1; }
+        65% { transform: translateX(-5px); }
+        100% { transform: scale(1) translateX(0); }
+      }
+      @keyframes tfPulseGo { from { transform: scale(1); } to { transform: scale(1.09); } }
       #tf-confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
       .tf-pod-content {
         position: relative; z-index: 2; width: 100%; max-width: 520px;
@@ -125,24 +148,37 @@
           <div class="tf-pod-actions" id="tf-pod-actions"></div>
         </div>
       </div>
+      <div class="tf-go-card">
+        <div class="tf-go-icon" id="tf-go-icon">💥🚗</div>
+        <div class="tf-go-title" id="tf-go-title">VOCÊ PERDEU!</div>
+        <div class="tf-go-reason" id="tf-go-reason">SEU VEÍCULO QUEBROU!</div>
+        <div class="tf-pod-sub" id="tf-go-sub" style="border-color:rgba(248,113,113,0.5);color:#fecaca;">Integridade: 0%</div>
+        <div class="tf-go-tip" id="tf-go-tip">Você atingiu o limite máximo de batidas nos obstáculos. Desvie das barreiras para manter seu veículo inteiro!</div>
+        <div class="tf-pod-actions" id="tf-go-actions"></div>
+      </div>
     `;
     document.body.appendChild(overlayEl);
     return overlayEl;
   }
 
-  function startConfetti() {
+  function startConfetti(embersMode) {
     stopConfetti();
     const cv = document.getElementById('tf-confetti-canvas');
     if (!cv) return;
     const ctx = cv.getContext('2d');
     const resize = () => { cv.width = window.innerWidth; cv.height = window.innerHeight; };
     resize();
-    const cols = ['#ffd43b', '#00f5d4', '#ff3b5c', '#38bdf8', '#2ee59d', '#c084fc', '#fb923c'];
-    const bits = Array.from({ length: 95 }, (_, i) => ({
-      x: Math.random(), y: Math.random() - 1,
-      vy: 0.18 + Math.random() * 0.28, vx: (Math.random() - 0.5) * 0.08,
+    const cols = embersMode
+      ? ['#ef4444', '#f97316', '#fde047', '#fb923c', '#7f1d1d', '#52525b']
+      : ['#ffd43b', '#00f5d4', '#ff3b5c', '#38bdf8', '#2ee59d', '#c084fc', '#fb923c'];
+    const bits = Array.from({ length: embersMode ? 75 : 95 }, (_, i) => ({
+      x: Math.random(), y: Math.random() - (embersMode ? 0 : 1),
+      vy: embersMode ? -(0.12 + Math.random() * 0.25) : (0.18 + Math.random() * 0.28),
+      vx: (Math.random() - 0.5) * 0.08,
       ang: Math.random() * 6.28, spin: (Math.random() - 0.5) * 8,
-      w: 7 + (i % 5), h: 4 + (i % 4), col: cols[i % cols.length]
+      w: embersMode ? (4 + (i % 5)) : (7 + (i % 5)),
+      h: embersMode ? (4 + (i % 5)) : (4 + (i % 4)),
+      col: cols[i % cols.length]
     }));
     let prev = 0;
     function frame(ts) {
@@ -154,7 +190,8 @@
       for (let i = 0; i < bits.length; i++) {
         const b = bits[i];
         b.y += b.vy * dt; b.x += (b.vx + Math.sin(ts * 0.003 + i) * 0.03) * dt; b.ang += b.spin * dt;
-        if (b.y > 1.05) { b.y = -0.05; b.x = Math.random(); }
+        if (!embersMode && b.y > 1.05) { b.y = -0.05; b.x = Math.random(); }
+        if (embersMode && b.y < -0.05) { b.y = 1.05; b.x = Math.random(); }
         ctx.save();
         ctx.translate(b.x * cv.width, b.y * cv.height);
         ctx.rotate(b.ang);
@@ -193,14 +230,42 @@
       act.appendChild(b);
     });
 
+    el.classList.remove('gameover');
     el.classList.add('show');
-    startConfetti();
+    startConfetti(false);
+  }
+
+  function showGameOver(opts) {
+    const el = ensureStylesAndDOM();
+    opts = opts || {};
+    document.getElementById('tf-go-icon').textContent = opts.isMoto ? '💥🏍️' : '💥🚗';
+    document.getElementById('tf-go-title').textContent = opts.title || '💥 VOCÊ PERDEU!';
+    document.getElementById('tf-go-reason').textContent = opts.reason || (opts.isMoto ? 'SUA MOTO QUEBROU!' : 'SEU CARRO QUEBROU!');
+    document.getElementById('tf-go-sub').textContent = opts.subtitle || 'Integridade: 0% • Limite de danos atingido';
+    if (opts.tip) document.getElementById('tf-go-tip').textContent = opts.tip;
+
+    const act = document.getElementById('tf-go-actions');
+    act.innerHTML = '';
+    (opts.buttons || []).forEach(btn => {
+      const b = document.createElement('button');
+      b.className = 'tf-btn ' + (btn.kind || '');
+      b.textContent = btn.label;
+      b.onclick = () => { hide(); if (btn.onClick) btn.onClick(); };
+      act.appendChild(b);
+    });
+
+    el.classList.add('gameover');
+    el.classList.add('show');
+    startConfetti(true);
   }
 
   function hide() {
     stopConfetti();
-    if (overlayEl) overlayEl.classList.remove('show');
+    if (overlayEl) {
+      overlayEl.classList.remove('show');
+      overlayEl.classList.remove('gameover');
+    }
   }
 
-  global.TurboPodium = { show, hide };
+  global.TurboPodium = { show, showGameOver, hide };
 })(window);

@@ -2735,14 +2735,22 @@
           if (Math.abs(dsO) < 2.6 && Math.abs(ob.laneX - player.laneX) < (ob.halfW + 0.9) && player.jumpY < 1.1) {
             ob.hit = true;
             ob.mesh.visible = false;
-            player.speed *= 0.72;
-            player.damage = Math.min(100, player.damage + 9);
+            player.speed *= 0.70;
+            player.damage = Math.min(100, player.damage + 18);
             player.shake = 0.65;
             player.spinVel += (Math.random() > 0.5 ? 1 : -1) * 1.4;
-            player.msg = '💥 BATEU NO OBSTÁCULO! (-9% CHASSI)'; player.msgT = 1.6;
+            const remHp = Math.max(0, Math.round(100 - player.damage));
+            player.msg = remHp <= 30 ? `🔥 VEÍCULO QUASE QUEBRANDO! (${remHp}% CHASSI)` : `💥 BATEU NO OBSTÁCULO! (-18% • ${remHp}% CHASSI)`;
+            player.msgT = 1.6;
             audio.playCrash(false);
             flashHit(0.55);
-            spawn3D(playerCar3D.root.position.clone().add(new THREE.Vector3(0, 0.7, 0)), 0xf97316, 14, 15, 18, 0.55, 1.0);
+            spawn3D(playerCar3D.root.position.clone().add(new THREE.Vector3(0, 0.7, 0)), 0xf97316, 16, 15, 18, 0.55, 1.0);
+            if (player.damage >= 100) {
+              spawn3D(playerCar3D.root.position.clone().add(new THREE.Vector3(0, 1.0, 0)), 0xff4500, 32, 22, 20, 0.85, 2.4);
+              spawn3D(playerCar3D.root.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x1f2937, 20, 14, 10, 1.0, 3.0);
+              finishRace(false, true);
+              return;
+            }
           }
         }
 
@@ -2772,8 +2780,19 @@
         if (player.speed > 18 && player.jumpY < 0.2 && (wetness > 0.25 || activeBiome === 'CASCALHO' || activeBiome === 'NEVE') && Math.random() < 0.65) {
           spawn3D(playerCar3D.root.position.clone().add(new THREE.Vector3(0, 0.5, 0)), dustHex, 2, 4.5, 3, 0.34, 1.8);
         }
-        if (player.damage > 55 && Math.random() < 0.35) {
-          spawn3D(playerCar3D.root.position.clone().add(new THREE.Vector3(0, 0.9, 0)), 0x3b404c, 1, 2.5, -3, 0.55, 2.0);
+        // Quebra progressiva 3D: fumaça cinza (>30%), fumaça preta + fogo (>65%), explosão & derrota (>=100%)!
+        if (player.damage > 30 && Math.random() < (player.damage > 65 ? 0.75 : 0.30)) {
+          spawn3D(playerCar3D.root.position.clone().add(new THREE.Vector3(0, 0.9, 0)), player.damage > 65 ? 0x18181b : 0x64748b, 1, 3.2, -3, 0.65, 2.2);
+          if (player.damage > 65 && Math.random() < 0.55) {
+            spawn3D(playerCar3D.root.position.clone().add(new THREE.Vector3(0, 0.85, 0)), 0xf97316, 2, 5.5, 4, 0.35, 1.3);
+          }
+        }
+        if (player.damage >= 100) {
+          audio.playCrash(true);
+          spawn3D(playerCar3D.root.position.clone().add(new THREE.Vector3(0, 1.0, 0)), 0xff4500, 32, 22, 20, 0.85, 2.4);
+          spawn3D(playerCar3D.root.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x1f2937, 20, 14, 10, 1.0, 3.0);
+          finishRace(false, true);
+          return;
         }
 
         // Atualiza IA e Colisões 3D reais!
@@ -3365,15 +3384,15 @@
         const origResume = resumeRace;
         resumeRace = function () { origResume(); syncTouchBar(); };
         const origFinish = finishRace;
-        finishRace = function (timeoutEnd) {
+        finishRace = function (timeoutEnd, brokenEnd) {
           const st = getStandings();
           const pos = st.findIndex(x => x.isP) + 1;
           const mult = (DIFF_CFG[diffKey] || DIFF_CFG.MEDIO).rewardMult || 1;
-          const reward = Math.round(Math.max(150, (12 - pos) * 120) * mult + (player.bonusCoins || 0));
+          const reward = brokenEnd ? Math.round(40 + (player.bonusCoins || 0) * 0.5) : Math.round(Math.max(150, (12 - pos) * 120) * mult + (player.bonusCoins || 0));
           let lvTxt = '';
           if (window.ApexApp) {
-            if (player.bestLap) ApexApp.recordLap('interlagos', player.bestLap);
-            const res = ApexApp.recordFinish(pos, reward);
+            if (!brokenEnd && player.bestLap) ApexApp.recordLap('interlagos', player.bestLap);
+            const res = ApexApp.recordFinish(brokenEnd ? 11 : pos, reward);
             if (res && res._leveledUp) lvTxt = ` • ⬆️ NV.${res.careerLevel}!`;
           }
           origFinish(timeoutEnd);
@@ -3381,6 +3400,23 @@
           if (window.TurboPodium) {
             document.getElementById('finish-overlay').classList.remove('visible');
             const pName = (window.ApexApp && ApexApp.load().playerName) || 'PILOTO';
+            if (brokenEnd && TurboPodium.showGameOver) {
+              const curSpec = CAR_SPECS[selectedCarId] || CAR_SPECS[0];
+              const isMotoVeh = curSpec && (curSpec.kind === 'moto');
+              TurboPodium.showGameOver({
+                isMoto: isMotoVeh,
+                title: '💥 VOCÊ PERDEU!',
+                reason: isMotoVeh ? `🏍️ ${pName}, SUA MOTO QUEBROU!` : `🚗 ${pName}, SEU CARRO QUEBROU!`,
+                subtitle: `Volta ${player.lap}${totalLaps > 0 ? '/' + totalLaps : ''} • Integridade 0% • Limite de danos atingido`,
+                tip: 'Seu veículo atingiu o limite máximo de batidas nos obstáculos e barreiras. Desvie para não quebrar!',
+                buttons: [
+                  { label: '🔄 Tentar Novamente', kind: 'primary', onClick: () => startRace() },
+                  { label: '🎲 Nova Pista', kind: 'accent', onClick: () => { biomeChoice = 'ALEATORIA'; rebuildTrackAndWorld(true); startRace(); } },
+                  { label: '🚪 Sair da Corrida', kind: 'exit', onClick: () => { location.href = '../index.html'; } }
+                ]
+              });
+              return;
+            }
             TurboPodium.show({
               title: timeoutEnd ? `⏱️ TEMPO ESGOTADO — P${pos}!` : (pos === 1 ? `🏆 ${pName} CAMPEÃO!` : `🏁 P${pos} NO PÓDIO!`),
               subtitle: `Melhor Volta: ${fmtTime(player.bestLap)} • +${reward} 🪙${lvTxt}`,

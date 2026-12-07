@@ -643,15 +643,30 @@
         `<div style="${e.isP ? 'color:#ffd43b;font-weight:900' : ''}">${['🥇','🥈','🥉'][i]} ${i + 1}º  ${e.name}</div>`
       ).join('');
       if (window.TurboPodium) {
-        TurboPodium.show({
-          title: dead ? `💥 DESTRUÍDO! (${player.kills} ABATES)` : (pos === 1 ? `🏆 ${playerName} CAMPEÃO MORTAL!` : `🏁 P${pos} SOBREVIVENTE!`),
-          subtitle: `💀 ${player.kills} Abates • +${reward} 🪙${lvlTxt}`,
-          top3: st.slice(0, 3).map(e => ({ name: e.name, isPlayer: e.isP })),
-          buttons: [
-            { label: '🔥 Jogar de Novo', kind: 'primary', onClick: () => setupDeathRace() },
-            { label: '🚪 Sair da Corrida', kind: 'exit', onClick: () => { location.href = '../index.html'; } }
-          ]
-        });
+        if (dead && TurboPodium.showGameOver) {
+          const isMotoVeh = playerMesh && playerMesh.spec && playerMesh.spec.kind === 'moto';
+          TurboPodium.showGameOver({
+            isMoto: isMotoVeh,
+            title: '💥 VOCÊ PERDEU!',
+            reason: isMotoVeh ? `🏍️ ${playerName}, SUA MOTO FOI DESTRUÍDA!` : `🚗 ${playerName}, SEU VEÍCULO QUEBROU!`,
+            subtitle: `💀 ${player.kills} Abates • Blindagem 0% • +${reward} 🪙`,
+            tip: 'Você atingiu o limite de danos nas barricadas e tiros inimigos. Colete caixas verdes 🔧 para reparar a blindagem!',
+            buttons: [
+              { label: '🔄 Tentar Novamente', kind: 'primary', onClick: () => setupDeathRace() },
+              { label: '🚪 Sair da Corrida', kind: 'exit', onClick: () => { location.href = '../index.html'; } }
+            ]
+          });
+        } else {
+          TurboPodium.show({
+            title: pos === 1 ? `🏆 ${playerName} CAMPEÃO MORTAL!` : `🏁 P${pos} SOBREVIVENTE!`,
+            subtitle: `💀 ${player.kills} Abates • +${reward} 🪙${lvlTxt}`,
+            top3: st.slice(0, 3).map(e => ({ name: e.name, isPlayer: e.isP })),
+            buttons: [
+              { label: '🔥 Jogar de Novo', kind: 'primary', onClick: () => setupDeathRace() },
+              { label: '🚪 Sair da Corrida', kind: 'exit', onClick: () => { location.href = '../index.html'; } }
+            ]
+          });
+        }
       } else {
         document.getElementById('finish-modal').classList.add('show');
       }
@@ -759,6 +774,13 @@
         playerMesh.muzzleGroup.visible = player.muzzleT > 0;
         playerMesh.flame.visible = boosting;
         if (Math.random() < 0.45 && player.jumpY < 0.2) burst(new THREE.Vector3(player.x, 0.4, player.z + 2.2), 0xc97b42, 1, 3.5, 1.3, 0.32);
+        // Quebra progressiva: fumaça (<65% blindagem) e fogo/faíscas (<35% blindagem)!
+        if (player.armor < 65 && Math.random() < (player.armor < 35 ? 0.65 : 0.28)) {
+          burst(new THREE.Vector3(player.x, 1.0, player.z + 0.5), player.armor < 35 ? 0x18181b : 0x71717a, 1, 3.5, 1.6, 0.45);
+          if (player.armor < 35 && Math.random() < 0.55) {
+            burst(new THREE.Vector3(player.x, 0.95, player.z + 0.3), 0xf97316, 2, 6.0, 1.2, 0.32);
+          }
+        }
 
         // Itens / Obstáculos / Rampas
         for (let i = 0; i < items.length; i++) {
@@ -770,9 +792,11 @@
               player.msg = '🚀 SALTO NO DESERTO! (+50 🪙)'; player.msgT = 1.4; sfx.pickup();
             } else if (it.kind === 'OBS' && player.jumpY < 1.0) {
               it.active = false; it.g.visible = false;
-              player.armor = Math.max(0, player.armor - 12); player.speed *= 0.72; player.shake = 0.7; flashRed(); sfx.boom(false);
+              player.armor = Math.max(0, player.armor - 18); player.speed *= 0.72; player.shake = 0.7; flashRed(); sfx.boom(false);
               burst(it.g.position, 0xff6b00, 14, 14, 1.1, 0.5);
-              player.msg = '💥 BARRICADA EM CHAMAS! (-12% BLINDAGEM)'; player.msgT = 1.4;
+              player.msg = player.armor <= 30 ? `🔥 VEÍCULO QUASE QUEBRANDO! (${Math.round(player.armor)}%)` : `💥 BARRICADA EM CHAMAS! (-18% BLINDAGEM)`;
+              player.msgT = 1.4;
+              if (player.armor <= 0) { endDeathRace(true); return; }
             } else if (it.kind === 'TURBO') {
               it.active = false; it.g.visible = false; player.turboT = 2.8; player.nitro = 100; player.bonusCoins += 40;
               sfx.pickup(); burst(it.g.position, 0x00f5d4, 14, 12, 1.0, 0.45);

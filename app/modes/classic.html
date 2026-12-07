@@ -660,7 +660,7 @@
       playSfx('ko');
     }
 
-    function endRace(timeout) {
+    function endRace(timeout, broken) {
       finished = true;
       touchSteerActive = false; touchSteerId = null; touchSteerVal = 0; touchTurboHeld = false;
       steerPill.classList.remove('active');
@@ -672,10 +672,34 @@
       podiumStandings = arr.slice(0, 3);
       const pos = arr.findIndex(x => x.isP) + 1;
       const d = DIFFS[diffKey] || DIFFS.MEDIO;
-      const reward = Math.round(Math.max(150, (12 - pos) * 110) * d.mult + player.bonusCoins);
-      if (player.bestLap) ApexApp.recordLap('classic', player.bestLap);
-      const res = ApexApp.recordFinish(pos, reward);
+      const reward = broken ? Math.round(40 + player.bonusCoins * 0.5) : Math.round(Math.max(150, (12 - pos) * 110) * d.mult + player.bonusCoins);
+      if (!broken && player.bestLap) ApexApp.recordLap('classic', player.bestLap);
+      const res = ApexApp.recordFinish(broken ? 11 : pos, reward);
       const lvUp = res._leveledUp ? ` • ⬆️ NV.${res.careerLevel}!` : '';
+
+      if (broken) {
+        playSfx('ko');
+        const subLost = `Volta ${player.lap}${totalLaps > 0 ? '/' + totalLaps : ''} • 🦵 ${player.knockdowns} Derrubados • Integridade 0%`;
+        document.getElementById('fin-title').textContent = '💥 VOCÊ PERDEU! MOTO QUEBRADA!';
+        document.getElementById('fin-info').textContent = subLost;
+        if (window.TurboPodium && TurboPodium.showGameOver) {
+          TurboPodium.showGameOver({
+            isMoto: true,
+            title: '💥 VOCÊ PERDEU!',
+            reason: `🏍️ ${pName}, SUA MOTO QUEBROU!`,
+            subtitle: subLost,
+            tip: 'Sua moto bateu demais nos obstáculos e atingiu o limite de danos (0%). Desvie das barreiras para não quebrar!',
+            buttons: [
+              { label: '🔄 Tentar Novamente', kind: 'primary', onClick: () => resetRace() },
+              { label: '🚪 Sair da Corrida', kind: 'exit', onClick: () => { location.href = '../index.html'; } }
+            ]
+          });
+        } else {
+          document.getElementById('finish-box').classList.add('show');
+        }
+        return;
+      }
+
       const winTitle = timeout
         ? `⏱️ TEMPO ESGOTADO — P${pos}!`
         : (pos === 1 ? `🏆 ${pName} REI DO MOTO FURY GP!` : `🏍️ P${pos} NO PÓDIO DO MOTO FURY GP!`);
@@ -782,8 +806,13 @@
       player.x += (player.steer * 1.72 * pSpec.grip * (1 - wet * 0.14) + centrif) * dt * (0.45 + 0.65 * Math.min(1, player.speed / 20));
       if (Math.abs(player.x) > 1.02) {
         player.x = Math.sign(player.x) * 1.00;
-        player.speed *= 0.86;
-        if (player.hitCd <= 0) { player.damage = Math.min(100, player.damage + 6); player.hitCd = 0.5; player.shake = 0.45; }
+        player.speed *= 0.84;
+        if (player.hitCd <= 0) {
+          player.damage = Math.min(100, player.damage + 12);
+          player.hitCd = 0.55; player.shake = 0.50; playSfx('hit');
+          player.msg = `💥 BATEU NA MURETA! (-12% • MOTO ${Math.max(0, Math.round(100 - player.damage))}%)`; player.msgT = 1.4;
+          if (player.damage >= 100) { endRace(false, true); return; }
+        }
       }
       if (player.jumpY > 0 || player.jumpVy > 0) {
         player.jumpVy -= 26 * dt; player.jumpY += player.jumpVy * dt;
@@ -827,8 +856,13 @@
           player.msg = '🚀 SALTO DE MOTO EM MÔNACO! (+50 🪙)'; player.msgT = 1.4;
         } else if (ob.type === 'OBS' && player.jumpY < 0.9) {
           ob.active = false; ob.cd = 12;
-          player.speed *= 0.74; player.damage = Math.min(100, player.damage + 8); player.shake = 0.6;
-          player.msg = '💥 BARREIRA NA PISTA! (-8% MOTO)'; player.msgT = 1.4;
+          player.speed *= 0.70; player.damage = Math.min(100, player.damage + 20); player.shake = 0.75;
+          playSfx('hit');
+          spawnSparks(W * 0.5, H * (isPortrait ? 0.72 : 0.78), 22, 0);
+          const rem = Math.max(0, Math.round(100 - player.damage));
+          player.msg = rem <= 30 ? `🔥 MOTO QUEBRANDO! (${rem}% RESTANTE)` : `💥 BARREIRA NA PISTA! (-20% • MOTO ${rem}%)`;
+          player.msgT = 1.6;
+          if (player.damage >= 100) { endRace(false, true); return; }
         }
       });
 
@@ -918,15 +952,14 @@
             if (player.hitCd <= 0 && player.kickT <= 0) {
               player.x = Math.max(-0.98, Math.min(0.98, player.x + ai.kickDir * 0.24));
               player.speed = Math.max(14, player.speed * 0.80);
-              player.damage = Math.min(100, player.damage + 10);
+              player.damage = Math.min(100, player.damage + 16);
               player.hitCd = 0.55; player.shake = 0.65;
               playSfx('hit');
               spawnSparks(W * 0.5 - ai.kickDir * 35, H * (isPortrait ? 0.70 : 0.74), 16, ai.kickDir);
               if (player.damage >= 100) {
-                player.spillT = 1.45; player.spillDir = ai.kickDir; player.spillSpin = 0;
-                player.msg = `💥 ${ai.name} TE DERRUBOU! LEVANTANDO...`; player.msgT = 1.5;
+                endRace(false, true); return;
               } else {
-                player.msg = `🦵 ${ai.name} TE CHUTOU! REVIDE COM 🦵!`; player.msgT = 1.5;
+                player.msg = `🦵 ${ai.name} TE CHUTOU! (-16% • REVIDE COM 🦵!)`; player.msgT = 1.5;
               }
             }
           }
@@ -936,9 +969,10 @@
         if (!inSpill && Math.abs(dz) < 3.6 && Math.abs(dx) < 0.27 && player.jumpY < 0.8 && player.hitCd <= 0) {
           const push = player.x >= ai.x ? 1 : -1;
           player.x += push * 0.15; ai.x -= push * 0.18; player.speed = Math.max(12, player.speed * 0.78);
-          player.damage = Math.min(100, player.damage + 8); player.hitCd = 0.48; player.shake = 0.5;
+          player.damage = Math.min(100, player.damage + 14); player.hitCd = 0.48; player.shake = 0.55;
           playSfx('hit');
-          player.msg = `🏍️ RASPÃO COM ${ai.name}! CHUTE ELE!`; player.msgT = 1.4; ai.spinT = 0.55;
+          player.msg = `🏍️ BATIDA COM ${ai.name}! (-14% MOTO)`; player.msgT = 1.4; ai.spinT = 0.55;
+          if (player.damage >= 100) { endRace(false, true); return; }
         }
       });
 
@@ -1148,7 +1182,24 @@
         : Math.min(W * 0.25, 228)) * (1 + player.jumpY * 0.06);
       const ph = pw;
       const baseY = isPortrait ? (H * 0.72) : (H - ph * 0.54 - 22);
-      const px = W * 0.5 + player.steer * 14;
+      const px = W * 0.5 + player.steer * 14 + (player.damage >= 65 ? (Math.random() - 0.5) * 4 : 0);
+
+      // Efeito visual de quebra progressiva: fumaça cinza (<65% HP) e fumaça preta + faíscas/fogo (<35% HP)!
+      if (player.damage >= 35 && Math.random() < (player.damage >= 68 ? 0.75 : 0.32)) {
+        const critical = player.damage >= 68;
+        sparks.push({
+          x: px + (Math.random() - 0.5) * 26,
+          y: baseY + (Math.random() - 0.5) * 18,
+          vx: (Math.random() - 0.5) * 55,
+          vy: -45 - Math.random() * 85,
+          life: 0.35 + Math.random() * 0.38,
+          maxLife: 0.72,
+          size: critical ? (7 + Math.random() * 7) : (5 + Math.random() * 5),
+          col: critical
+            ? (Math.random() < 0.45 ? '#f97316' : (Math.random() < 0.5 ? '#fde047' : '#27272a'))
+            : '#94a3b8'
+        });
+      }
 
       ctx.fillStyle = 'rgba(0,0,0,0.46)';
       ctx.beginPath(); ctx.ellipse(px, baseY + ph * 0.42, pw * 0.28, 10, 0, 0, Math.PI * 2); ctx.fill();
@@ -1227,7 +1278,8 @@
       const hp = Math.max(0, Math.round(100 - player.damage));
       document.getElementById('bar-hp').style.width = hp + '%';
       document.getElementById('bar-hp').style.background = hp > 60 ? '#2ee59d' : (hp > 30 ? '#ffd43b' : '#ff3b5c');
-      document.getElementById('txt-hp').textContent = `MOTO ${hp}%`;
+      document.getElementById('txt-hp').textContent = hp <= 30 ? `🔥 QUEBRANDO ${hp}%` : `MOTO ${hp}%`;
+      document.getElementById('txt-hp').style.color = hp <= 30 ? '#ff4d4f' : '#cbd5e1';
       document.getElementById('bar-ers').style.width = Math.round(player.ers) + '%';
     }
     requestAnimationFrame(tick);
