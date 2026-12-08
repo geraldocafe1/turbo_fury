@@ -2280,9 +2280,9 @@
       let wetness = 0.85;
       let lightningT = 0, nextLightning = 7.0;
       let camMode = 0;           // 0..4
-      let droneAngle = 0.7;      // radianos
-      let droneDist = 11.5;
-      let droneAuto = true;
+      let droneAngle = 0.0;      // 0 = atrás do veículo olhando p/ frente (100% jogável!)
+      let droneDist = 11.2;
+      let droneAuto = false;     // NUNCA girar sozinho! Só gira 360° manualmente (Mouse / Dedo / J / L)
       let droneDrag = false, dragX = 0;
       let lightsStage = 0, lightsTimer = 0;
       let raceTime = 0, slowmoT = 0;
@@ -2314,7 +2314,8 @@
           const d = parseInt(e.code[5], 10);
           if (d >= 1 && d <= 5) camMode = d - 1;
         }
-        else if (e.code === 'KeyK') droneAuto = !droneAuto;
+        else if (e.code === 'KeyK') { droneAuto = !droneAuto; player.msg = droneAuto ? '🎥 ÓRBITA AUTO: LIGADA (K p/ parar)' : '🎯 CÂMERA DRONE FIXA (Livre 360° c/ Mouse/J/L)'; player.msgT = 1.6; }
+        else if (e.code === 'KeyR' && camMode === 2) { droneAngle = 0; droneAuto = false; player.msg = '🎯 CÂMERA CENTRALIZADA (0°)'; player.msgT = 1.2; }
         else if (e.code === 'KeyM') player.manual = !player.manual;
         else if (e.code === 'KeyE' && player.manual && player.gear < 7) player.gear++;
         else if (e.code === 'KeyQ' && player.manual && player.gear > 1) { player.gear--; player.backfire = 0.14; }
@@ -2344,6 +2345,12 @@
         const dx = e.clientX - dragX; dragX = e.clientX;
         if (state === STATE.MENU) menuAngle += dx * 0.009;
         else if (camMode === 2) droneAngle += dx * 0.009;
+      });
+      glCanvas.addEventListener('dblclick', () => {
+        if (camMode === 2 && state === STATE.RACING) {
+          droneAngle = 0; droneAuto = false;
+          player.msg = '🎯 CÂMERA CENTRALIZADA (0°)'; player.msgT = 1.2;
+        }
       });
       glCanvas.addEventListener('wheel', e => {
         if (camMode === 2) {
@@ -2937,14 +2944,18 @@
           camera.position.copy(_camGoal);
           camera.lookAt(_lookGoal);
         } else if (mode === 'DRONE_360' || mode === 'DRONE_FLY') {
-          const r = (mode === 'DRONE_360' ? droneDist : 10.0) * (isPortrait ? 1.32 : 1.0);
-          const h = (mode === 'DRONE_360' ? 4.4 : 3.6) * (isPortrait ? 1.25 : 1.0) + Math.abs(Math.sin(droneAngle)) * 1.1;
+          const r = (mode === 'DRONE_360' ? droneDist : 10.0) * (isPortrait ? 1.22 : 0.92);
+          const h = (mode === 'DRONE_360' ? 4.4 : 3.6) * (isPortrait ? 1.22 : 1.0) + Math.abs(Math.sin(droneAngle)) * 1.0;
           _camGoal.copy(carPos)
             .addScaledVector(f.fwd, -Math.cos(droneAngle) * r)
             .addScaledVector(f.right, Math.sin(droneAngle) * r)
             .addScaledVector(f.up, h);
-          camera.position.lerp(_camGoal, Math.min(1, dt * 9));
-          _lookGoal.copy(carPos).addScaledVector(f.up, 1.0).addScaledVector(f.fwd, Math.cos(droneAngle) * 3.0);
+          camera.position.lerp(_camGoal, Math.min(1, dt * 10));
+          // Quando olhando para frente (~0°), foca adiante na pista para total visibilidade das curvas!
+          const fwdBias = Math.max(0, Math.cos(droneAngle));
+          _lookGoal.copy(carPos)
+            .addScaledVector(f.up, isPortrait ? 0.5 : 1.05)
+            .addScaledVector(f.fwd, fwdBias * 14.0 + (1 - fwdBias) * 2.5);
           camera.lookAt(_lookGoal);
         } else if (mode === 'HELI') {
           _camGoal.copy(carPos).addScaledVector(f.fwd, isPortrait ? -18.5 : -15.0).addScaledVector(f.up, isPortrait ? 14.5 : 11.5);
@@ -3038,7 +3049,7 @@
         else { alertEl.textContent = ''; }
 
         document.getElementById('cam-badge').textContent = camMode === 2
-          ? `DRONE 360° (${Math.round(((droneAngle * 180 / Math.PI) % 360 + 360) % 360)}°) • Mouse/J/L`
+          ? `DRONE 360° (${Math.round(((droneAngle * 180 / Math.PI) % 360 + 360) % 360)}°) • Arraste/J/L • R=0°`
           : CAM_MODES[camMode].label;
 
         document.getElementById('hud-gear').textContent = String(player.gear);
@@ -3373,6 +3384,7 @@
 
         const origStart = startRace;
         startRace = function () {
+          droneAngle = 0; droneAuto = false;
           if (window.ApexApp) ApexApp.update({ carId: selectedCarId, weather: weatherMode, laps: totalLaps });
           origStart();
           syncTouchBar();

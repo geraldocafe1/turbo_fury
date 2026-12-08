@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turbo-fury-3d-v12';
+const CACHE_NAME = 'turbo-fury-3d-v13';
 const CORE_ASSETS = [
   './',
   './index.html',

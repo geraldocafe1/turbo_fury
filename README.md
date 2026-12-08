@@ -58,11 +58,11 @@
 
 | Modo | Descrição | Destaques |
 | :--- | :--- | :--- |
-| **☠️ Corrida Mortal (Mad Max)** | Batalha apocalíptica no deserto com carros, motos e triciclos armados | Espinhos frontais, blindagem (`🛡️`), metralhadoras gêmeas (`🔫`), mísseis teleguiados (`🚀`), explosões 3D e contagem de abates (`💀`) |
+| **☠️ Corrida Mortal (Mad Max + Zumbis)** | Batalha apocalíptica sinistra no deserto com carros em chamas e hordas de zumbis | Carros **pegando fogo em 3D**, mísseis com **bola de fogo e onda de choque (`🚀`)**, **personagens ejetados voando dos carros**, **zumbis correndo atrás dos carros** para atropelar/esmagar (`🧟`), blindagem e espinhos! |
 | **🏆 GP 3D + Biomas & Rampas** | Simulador 3D completo com 4 cenários + pistas aleatórias | **Interlagos GP**, **Vale das Cachoeiras 3D**, **Rally de Cascalho**, **Montanhas de Neve**, obstáculos, caixas turbo (`⚡`), rampas com salto 3D e checkpoints (`+tempo`) |
 | **⚡ Arcade Fury (6 Fases)** | Corrida arcade frenética estilo Race Master 3D | 6 cenários (Ilhas do Sol, Cânion Turbo, Horizonte Neon, Cachoeiras, Cascalho e Neve), pontes móveis, túneis, bifurcações e rampas |
 | **🏍️ Moto Fury GP (Vale-Tudo Mônaco)** | Corrida 100% exclusiva de motos estilo *Road Rash* nas ruas de Mônaco | **5 Supermotos** (🔴 Vermelha, 🔵 Azul, 🟡 Amarela, 🟢 Verde e 🟠 Laranja) com 5 ângulos de inclinação, **chute lateral (`🦵⬅️`/`➡️🦵` ou `Q`/`E`)** para derrubar rivais, moto tombando com faíscas e **piloto saindo rolando pelo asfalto**! |
-| **🎥 Drone 360° & Treino Livre** | Pista aleatória sem limite de voltas | Câmera cinematográfica Drone 360° (arraste com mouse/dedo ou teclas `J`/`L`), perfeita para filmar ultrapassagens |
+| **🎥 Drone 360° & Treino Livre** | Pista aleatória sem limite de voltas com câmera livre 360° | Câmera traseira estável (`0°`, sem girar sozinha) com **giro 360° manual** quando quiser olhar em volta (mouse/dedo/`J`/`L`, tecla `R` ou duplo clique para centralizar) |
 
 ---
 
