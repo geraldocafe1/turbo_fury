@@ -3432,7 +3432,7 @@
             TurboPodium.show({
               title: timeoutEnd ? `⏱️ TEMPO ESGOTADO — P${pos}!` : (pos === 1 ? `🏆 ${pName} CAMPEÃO!` : `🏁 P${pos} NO PÓDIO!`),
               subtitle: `Melhor Volta: ${fmtTime(player.bestLap)} • +${reward} 🪙${lvTxt}`,
-              top3: st.slice(0, 3).map(e => ({ name: e.name, isPlayer: e.isP })),
+              top3: st.slice(0, 3).map(e => ({ name: e.name, color: (CAR_SPECS[e.carId] && CAR_SPECS[e.carId].hex != null) ? ('#' + CAR_SPECS[e.carId].hex.toString(16).padStart(6, '0')) : '#dc2626', isPlayer: e.isP })),
               buttons: [
                 { label: '🔄 Correr de Novo', kind: 'primary', onClick: () => startRace() },
                 { label: '🎲 Nova Pista Aleatória', kind: 'accent', onClick: () => { biomeChoice = 'ALEATORIA'; rebuildTrackAndWorld(true); startRace(); } },

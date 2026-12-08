@@ -666,8 +666,11 @@
       steerPill.classList.remove('active');
       combatDock.style.display = 'none';
       const pName = (window.ApexApp && ApexApp.load().playerName) || 'PILOTO';
-      const arr = [{ name: pName, key: pSpec.key, dist: player.totalDist, isP: true }];
-      aiMotos.forEach(a => arr.push({ name: a.name, key: a.key, dist: a.totalDist, isP: false }));
+      const arr = [{ name: pName, key: pSpec.key, color: pSpec.css, dist: player.totalDist, isP: true }];
+      aiMotos.forEach(a => {
+        const mObj = MOTOS.find(m => m.key === a.key) || MOTOS[0];
+        arr.push({ name: a.name, key: a.key, color: mObj.css, dist: a.totalDist, isP: false });
+      });
       arr.sort((a, b) => b.dist - a.dist);
       podiumStandings = arr.slice(0, 3);
       const pos = arr.findIndex(x => x.isP) + 1;
@@ -710,7 +713,7 @@
         TurboPodium.show({
           title: winTitle,
           subtitle: subTxt,
-          top3: podiumStandings.map(e => ({ name: e.name, isPlayer: e.isP })),
+          top3: podiumStandings.map(e => ({ name: e.name, color: e.color, isPlayer: e.isP })),
           buttons: [
             { label: '🔄 Correr de Novo', kind: 'primary', onClick: () => resetRace() },
             { label: '🚪 Sair da Corrida', kind: 'exit', onClick: () => { location.href = '../index.html'; } }

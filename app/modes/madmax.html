@@ -796,8 +796,9 @@
       state = 'FINISHED';
       tActive = false; tId = null; holdFire = false; holdTurbo = false;
       steerPill.classList.remove('on');
-      const st = [{ name: playerName, z: -player.z, isP: true }];
-      enemies.forEach(e => st.push({ name: e.name, z: e.alive ? -e.z : -e.z - 500, isP: false }));
+      const pColor = (playerMesh && playerMesh.spec && playerMesh.spec.css) || '#dc2626';
+      const st = [{ name: playerName, color: pColor, z: -player.z, isP: true }];
+      enemies.forEach(e => st.push({ name: e.name, color: (e.rig && e.rig.spec && e.rig.spec.css) || '#ea580c', z: e.alive ? -e.z : -e.z - 500, isP: false }));
       st.sort((a, b) => b.z - a.z);
       const pos = st.findIndex(x => x.isP) + 1;
       buildPodium(st);
@@ -831,7 +832,7 @@
           TurboPodium.show({
             title: pos === 1 ? `🏆 ${playerName} CAMPEÃO MORTAL!` : `🏁 P${pos} SOBREVIVENTE!`,
             subtitle: `💀 ${player.kills} Carros • 🧟 ${player.zombiesKilled} Zumbis • +${reward} 🪙${lvlTxt}`,
-            top3: st.slice(0, 3).map(e => ({ name: e.name, isPlayer: e.isP })),
+            top3: st.slice(0, 3).map(e => ({ name: e.name, color: e.color, isPlayer: e.isP })),
             buttons: [
               { label: '🔥 Jogar de Novo', kind: 'primary', onClick: () => setupDeathRace() },
               { label: '🚪 Sair da Corrida', kind: 'exit', onClick: () => { location.href = '../index.html'; } }

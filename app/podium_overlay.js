@@ -131,15 +131,15 @@
           <img class="tf-podium-img" src="../assets/podium/podium_base.png" alt="Pódio 1º 2º 3º" />
           <div class="tf-drv p2">
             <div class="tf-drv-name" id="tf-n2">🥈 PILOTO 2</div>
-            <img src="../assets/podium/driver_2nd.png" alt="2º Lugar" />
+            <img id="tf-img2" src="../assets/podium/driver_2nd.png" alt="2º Lugar" />
           </div>
           <div class="tf-drv p1">
             <div class="tf-drv-name" id="tf-n1">🥇 PILOTO 1</div>
-            <img src="../assets/podium/driver_1st.png" alt="1º Lugar" />
+            <img id="tf-img1" src="../assets/podium/driver_1st.png" alt="1º Lugar" />
           </div>
           <div class="tf-drv p3">
             <div class="tf-drv-name" id="tf-n3">🥉 PILOTO 3</div>
-            <img src="../assets/podium/driver_3rd.png" alt="3º Lugar" />
+            <img id="tf-img3" src="../assets/podium/driver_3rd.png" alt="3º Lugar" />
           </div>
         </div>
         <div class="tf-pod-info">
@@ -207,15 +207,109 @@
     if (confettiRaf) { cancelAnimationFrame(confettiRaf); confettiRaf = null; }
   }
 
+  function hexToHsl(hex) {
+    if (!hex || typeof hex !== 'string') return null;
+    const m = hex.trim().match(/^#?([0-9a-f]{6})$/i);
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0;
+    if (d > 0) {
+      if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+      else if (mx === g) h = ((b - r) / d + 2) * 60;
+      else h = ((r - g) / d + 4) * 60;
+    }
+    const l = (mx + mn) / 2;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    return { h, s, l };
+  }
+
+  function hslToRgb(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+  }
+
+  // Recolore SOMENTE o macacão/capacete do piloto para a cor exata do veículo, mantendo o troféu Ouro/Prata/Bronze e o rosto intactos!
+  const tintCache = {};
+  function applyDriverSuitColor(imgEl, baseSrc, rankIdx, targetHex) {
+    const hsl = hexToHsl(targetHex);
+    if (!hsl) { imgEl.src = baseSrc; return; }
+    const cacheKey = rankIdx + ':' + targetHex.toLowerCase();
+    if (tintCache[cacheKey]) { imgEl.src = tintCache[cacheKey]; return; }
+    const srcImg = new Image();
+    srcImg.onload = function () {
+      try {
+        const cv = document.createElement('canvas');
+        cv.width = srcImg.naturalWidth; cv.height = srcImg.naturalHeight;
+        const c = cv.getContext('2d');
+        c.drawImage(srcImg, 0, 0);
+        const id = c.getImageData(0, 0, cv.width, cv.height);
+        const d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 20) continue;
+          const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+          const mx = Math.max(r, g, b), mn = Math.min(r, g, b), diff = mx - mn;
+          const l = (mx + mn) / 2;
+          const s = diff === 0 ? 0 : diff / (1 - Math.abs(2 * l - 1));
+          if (s < 0.28 || l < 0.08 || l > 0.92) continue;
+          let h = 0;
+          if (mx === r) h = ((g - b) / diff + (g < b ? 6 : 0)) * 60;
+          else if (mx === g) h = ((b - r) / diff + 2) * 60;
+          else h = ((r - g) / diff + 4) * 60;
+          // Identifica apenas a cor original do macacão de cada sprite (1º=Vermelho, 2º=Azul, 3º=Verde)
+          let isSuit = false;
+          if (rankIdx === 0) isSuit = (h < 18 || h > 335);          // vermelho (preserva troféu ouro h=35..58!)
+          else if (rankIdx === 1) isSuit = (h > 185 && h < 252);     // azul (preserva rosto pêssego e troféu prata!)
+          else if (rankIdx === 2) isSuit = (h > 75 && h < 165);      // verde (preserva rosto e troféu bronze!)
+          if (!isSuit) continue;
+          let newL = l;
+          if (hsl.s < 0.16) {
+            // Cor escura/branca/prata (ex: carro preto ou branco)
+            newL = Math.max(0.10, Math.min(0.88, l * (0.45 + hsl.l * 0.95)));
+            const [nr, ng, nb] = hslToRgb(hsl.h, Math.min(0.14, hsl.s), newL);
+            d[i] = nr; d[i + 1] = ng; d[i + 2] = nb;
+          } else {
+            const [nr, ng, nb] = hslToRgb(hsl.h, Math.min(1, s * 0.95), Math.max(0.12, Math.min(0.82, l)));
+            d[i] = nr; d[i + 1] = ng; d[i + 2] = nb;
+          }
+        }
+        c.putImageData(id, 0, 0);
+        const url = cv.toDataURL('image/png');
+        tintCache[cacheKey] = url;
+        imgEl.src = url;
+      } catch (_) {
+        imgEl.src = baseSrc;
+      }
+    };
+    srcImg.onerror = () => { imgEl.src = baseSrc; };
+    srcImg.src = baseSrc;
+  }
+
   function show(opts) {
     const el = ensureStylesAndDOM();
     const top3 = (opts && opts.top3) || [];
     const medals = ['🥇', '🥈', '🥉'];
+    const baseImgs = ['../assets/podium/driver_1st.png', '../assets/podium/driver_2nd.png', '../assets/podium/driver_3rd.png'];
     for (let i = 0; i < 3; i++) {
       const node = document.getElementById('tf-n' + (i + 1));
+      const imgEl = document.getElementById('tf-img' + (i + 1));
       const e = top3[i] || { name: 'PILOTO ' + (i + 1), isPlayer: false };
       node.textContent = `${medals[i]} ${String(e.name || 'PILOTO').slice(0, 12)}`;
       node.className = 'tf-drv-name' + (e.isPlayer ? ' me' : '');
+      if (imgEl) {
+        if (e.color) applyDriverSuitColor(imgEl, baseImgs[i], i, e.color);
+        else imgEl.src = baseImgs[i];
+      }
     }
     document.getElementById('tf-pod-title').textContent = opts.title || '🏆 FIM DE PROVA!';
     document.getElementById('tf-pod-sub').textContent = opts.subtitle || '';

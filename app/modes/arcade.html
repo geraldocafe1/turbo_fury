@@ -4601,7 +4601,7 @@
         TurboPodium.show({
           title: rank === 1 ? `🏆 ${pName} CAMPEÃO!` : `🏁 ${rank}º LUGAR!`,
           subtitle: `Tempo: ${raceTime.toFixed(1)}s • +${totalEarned} 🪙`,
-          top3: standings.slice(0, 3).map(s => ({ name: s.name, isPlayer: !!s.isPlayer })),
+          top3: standings.slice(0, 3).map(s => ({ name: s.name, color: s.colorCss, isPlayer: !!s.isPlayer })),
           buttons: btns
         });
         return;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turbo-fury-3d-v13';
+const CACHE_NAME = 'turbo-fury-3d-v14';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -36,18 +36,16 @@ self.addEventListener('activate', event => {
   );
 });
 
+// Network-First: sempre entrega a versão mais recente quando online/local, e cai para o cache 100% offline sem internet!
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      const fetchPromise = fetch(event.request).then(res => {
-        if (res && res.status === 200 && res.type === 'basic') {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then(c => c.put(event.request, clone)).catch(() => {});
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(event.request).then(res => {
+      if (res && res.status === 200 && res.type === 'basic') {
+        const clone = res.clone();
+        caches.open(CACHE_NAME).then(c => c.put(event.request, clone)).catch(() => {});
+      }
+      return res;
+    }).catch(() => caches.match(event.request))
   );
 });
